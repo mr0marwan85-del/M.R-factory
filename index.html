@@ -115,7 +115,7 @@
         <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
           <span>دليل المنتجات والخامات</span>
-          <span id="badge-catalog-count" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-300">7</span>
+          <span id="badge-catalog-count" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-300">9</span>
         </button>
       </div>
     </nav>
@@ -644,6 +644,28 @@
         ]
       },
       {
+        sku: 'DRY-FLD',
+        name: 'منشر ملابس قابل للطي',
+        price: 420,
+        materials: [
+          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'DRY-SMT',
+        name: 'منشر ملابس قابل للطي (الذكي)',
+        price: 550,
+        materials: [
+          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
         sku: 'HK-01',
         name: 'هوكات معدنية إضافية',
         price: 15,
@@ -1016,7 +1038,7 @@
 
     function normalizeArabicText(str) {
       return toWesternDigits(str || '')
-        .replace(/[*_~`🌟•\-]/g, ' ')
+        .replace(/[*_~`🌟•\-()（）]/g, ' ')
         .replace(/أ|إ|آ/g, 'ا')
         .replace(/ة/g, 'ه')
         .replace(/ى/g, 'ي')
@@ -1084,6 +1106,22 @@
     // ==================== AUTO-REGISTER NEW PRODUCTS IN CATALOG ====================
     function inferDefaultMaterialsForNewProduct(productName) {
       const norm = normalizeArabicText(productName);
+      if (norm.includes('الذكي') || norm.includes('ذكي')) {
+        return [
+          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('قابل للطي') || norm.includes('طي')) {
+        return [
+          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
       if (norm.includes('دعامه')) {
         return [
           { name: 'قطاعات وصاج منشر بالدعامة', qty: 1, unit: 'طقم' },
@@ -1120,14 +1158,16 @@
     function generateAutoSku(productName) {
       const norm = normalizeArabicText(productName);
       let prefix = 'PRD';
-      if (norm.includes('دعامه')) prefix = 'DRY-SUP';
+      if (norm.includes('ذكي')) prefix = 'DRY-SMT';
+      else if (norm.includes('طي')) prefix = 'DRY-FLD';
+      else if (norm.includes('دعامه')) prefix = 'DRY-SUP';
       else if (norm.includes('منشر')) prefix = 'DRY';
       else if (norm.includes('حامل')) prefix = 'HLD';
       else if (norm.includes('رف')) prefix = 'SHF';
       else if (norm.includes('ترولي')) prefix = 'TRL';
 
       let counter = 1;
-      let candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
+      let candidate = prefix.includes('-') ? prefix : `${prefix}-${String(counter).padStart(2, '0')}`;
       while (products.some(p => p.sku.toUpperCase() === candidate.toUpperCase())) {
         counter++;
         candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
@@ -1183,6 +1223,11 @@
         const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
         products = savedProducts ? toCleanArray(JSON.parse(savedProducts)).map(normalizeProductRecord) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
         if (products.length === 0) products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+
+        DEFAULT_PRODUCTS.forEach(defProd => {
+          const exists = products.some(p => p.sku === defProd.sku || normalizeArabicText(p.name) === normalizeArabicText(defProd.name));
+          if (!exists) products.push(JSON.parse(JSON.stringify(defProd)));
+        });
 
         const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
         orders = savedOrders ? toCleanArray(JSON.parse(savedOrders)).map(normalizeOrderRecord) : JSON.parse(JSON.stringify(DEFAULT_ORDERS));
@@ -1544,11 +1589,20 @@
       sel.innerHTML = EGYPT_GOVERNORATES.map(g => `<option value="${g}">${g}</option>`).join('');
     }
 
+    function normalizeColorChoice(colorVal) {
+      const c = String(colorVal || '').trim();
+      if (/ابيض|أبيض/i.test(c)) return 'أبيض';
+      if (/اسود|أسود/i.test(c)) return 'أسود';
+      return c || 'أسود';
+    }
+
     function addOrderItemRow(sku = '', qty = 1, color = 'أسود') {
       const container = document.getElementById('order-items-container');
       const row = document.createElement('div');
       row.className = 'order-item-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
       const defaultSku = sku || (products[0] ? products[0].sku : 'DRY-8C');
+      const normalizedColor = normalizeColorChoice(color);
+      const isStandardTwoColors = normalizedColor === 'أبيض' || normalizedColor === 'أسود';
 
       row.innerHTML = `
         <div class="col-span-6">
@@ -1557,7 +1611,11 @@
           </select>
         </div>
         <div class="col-span-3">
-          <input type="text" value="${color}" placeholder="اللون" class="item-color w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-center outline-none" />
+          <select class="item-color w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none">
+            <option value="أبيض" ${normalizedColor === 'أبيض' ? 'selected' : ''}>أبيض</option>
+            <option value="أسود" ${normalizedColor === 'أسود' ? 'selected' : ''}>أسود</option>
+            ${!isStandardTwoColors ? `<option value="${normalizedColor}" selected>${normalizedColor}</option>` : ''}
+          </select>
         </div>
         <div class="col-span-2">
           <input type="number" value="${qty}" min="1" onchange="recalcPriceFromItems()" class="item-qty w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none" />
@@ -1643,18 +1701,15 @@
 
     function extractColorFromLine(line) {
       if (/ابيض|أبيض/i.test(line)) return 'أبيض';
-      if (/دهبي|ذهبي/i.test(line)) return 'ذهبي';
-      if (/فضي|سيلفر/i.test(line)) return 'فضي';
-      if (/كريمي|بيج/i.test(line)) return 'كريمي';
       if (/اسود|أسود/i.test(line)) return 'أسود';
       return 'أسود';
     }
 
     function buildCleanProductTitle(rawLine) {
       let cleaned = rawLine
-        .replace(/[*_~`🌟•]/g, ' ')
+        .replace(/[*_~`🌟•#]/g, ' ')
         .replace(/^\d+\s*(?:قطعه|قطعة|عدد)?\s*/i, '')
-        .replace(/\b(?:اسود|أسود|ابيض|أبيض|دهبي|ذهبي|فضي|سيلفر|كريمي|بيج)\b/gi, ' ')
+        .replace(/\b(?:اسود|أسود|ابيض|أبيض)\b/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
       return cleaned;
@@ -1692,19 +1747,16 @@
       const productKeywordRegex = /منشر|حامل|رف|ترولي|استاند|ستاند|جزامه|جزامة|شماعه|شماعة|ترابيزه|ترابيزة|ميكروويف|فرن|اير\s*فراير|دفايه|دفاية/i;
 
       lines.slice(1).forEach(line => {
-        // Skip pure phone lines or pure price/total lines
         if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
         if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
         if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
 
-        // 1. Check hooks explicitly
         const hooksMatch = line.match(/(\d+)\s*(?:هوكات|هوك)/i);
         if (hooksMatch && !productKeywordRegex.test(line)) {
           items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
           return;
         }
 
-        // 2. Check standard dimension holders (45x65, 40x60, 35x35)
         const dimMatch = line.match(/(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i);
         if (dimMatch) {
           const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*(?:حامل|قطعه|قطعة)?/i);
@@ -1720,15 +1772,25 @@
           return;
         }
 
-        // 3. Check product keywords (including new products like "منشر دعامة اسود بالحبال ومسامير التثبيت")
         if (productKeywordRegex.test(line)) {
           const isDryingRack = /منشر/i.test(line);
           const hasDama = /دعامه|دعامة/i.test(line);
+          const isSmartFolding = /ذكي|الذكي/i.test(line);
+          const isFolding = /قابل\s*لل(?:طى|طي)/i.test(line);
           const color = extractColorFromLine(line);
-          const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*/);
+          const qtyPrefix = line.match(/^[*•\-\s#]*(\d+)\s*/);
           const qty = qtyPrefix ? Math.max(1, Number(qtyPrefix[1])) : 1;
 
-          // Standard drying rack (without دعامة)
+          if (isDryingRack && isSmartFolding) {
+            items.push({ sku: 'DRY-SMT', qty, color });
+            return;
+          }
+
+          if (isDryingRack && isFolding) {
+            items.push({ sku: 'DRY-FLD', qty, color });
+            return;
+          }
+
           if (isDryingRack && !hasDama) {
             const hasWhite = /ابيض|أبيض/i.test(line);
             const hasBlack = /اسود|أسود/i.test(line);
@@ -1741,7 +1803,6 @@
             return;
           }
 
-          // Any other / new product variant (e.g., منشر دعامة بالحبال ومسامير التثبيت)
           const cleanProdName = buildCleanProductTitle(line);
           if (cleanProdName) {
             const matchedExisting = products.find(p => normalizeArabicText(p.name) === normalizeArabicText(cleanProdName));
@@ -1901,7 +1962,7 @@
       itemRows.forEach(r => {
         items.push({
           sku: r.querySelector('.item-sku').value,
-          color: r.querySelector('.item-color').value.trim() || 'أسود',
+          color: normalizeColorChoice(r.querySelector('.item-color').value),
           qty: Math.max(1, Number(r.querySelector('.item-qty').value) || 1)
         });
       });
