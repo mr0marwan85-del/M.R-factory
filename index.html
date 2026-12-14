@@ -407,14 +407,14 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">استخراج شيت الرفع على شركة الشحن</h2>
-            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر</p>
+            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر (وزن مايلرز المثبت: 1 كجم)</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
+              <option value="mylerz">مايلرز (Mylerz — وزن 1 كجم)</option>
               <option value="bosta">بوسطة (Bosta)</option>
               <option value="flexship">فليكس شيب (FlexShip)</option>
-              <option value="mylerz">مايلرز (Mylerz)</option>
               <option value="aramex">أرامكس (Aramex)</option>
               <option value="arabic">القالب العربي الموحد</option>
             </select>
@@ -561,10 +561,12 @@
   <script>
     // ==================== CONSTANTS & PRE-LOADED DATA ====================
     const STORAGE_KEYS = {
-      ORDERS: 'mr_factory_v9_orders',
-      PRODUCTS: 'mr_factory_v9_products',
-      CLOUD: 'mr_factory_v9_cloud',
+      ORDERS: 'mr_factory_v10_orders',
+      PRODUCTS: 'mr_factory_v10_products',
+      CLOUD: 'mr_factory_v10_cloud',
     };
+
+    const MYLERZ_FIXED_WEIGHT_KG = 1;
 
     const EGYPT_GOVERNORATES = [
       'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية',
@@ -2085,12 +2087,38 @@
       return orders.filter(o => o.status !== 'مرتجع' && o.status !== 'تم الشحن');
     }
 
+    function getOrderTotalPieces(order) {
+      const sum = (order.items || []).reduce((acc, it) => acc + (Number(it.qty) || 1), 0);
+      return Math.max(1, sum);
+    }
+
     function mapOrderToCourierRow(order, courier) {
       const desc = (order.items || []).map(it => {
         const p = products.find(pr => pr.sku === it.sku);
         return `${it.qty} × ${p ? p.name : it.sku} (${it.color})`;
-      }).join(' + ') + (order.notes ? ` - ${order.notes}` : '');
+      }).join(' + ');
 
+      if (courier === 'mylerz') {
+        const isPrepaid = /فودافون\s*كاش|مدفوع/i.test(order.notes || '');
+        return {
+          'Customer Name': order.name,
+          'Customer Type': 'INDIVIDUAL',
+          'Mobile No': order.phone1,
+          'Secondary Mobile': order.phone2 || '',
+          'City': order.gov,
+          'Street Address': order.address,
+          'Service Category': 'توصيل',
+          'Service Type': 'من الباب إلى الباب',
+          'Service': 'اليوم التالى',
+          'Package Description': desc,
+          'Weight (kg)': MYLERZ_FIXED_WEIGHT_KG,
+          'Payment Type': isPrepaid ? 'PPD' : 'COD',
+          'COD Value': isPrepaid ? 0 : order.cod,
+          'Pieces': getOrderTotalPieces(order),
+          'Merchant Reference': order.id,
+          'Special Notes': order.notes || ''
+        };
+      }
       if (courier === 'bosta') {
         return {
           'Full Name': order.name,
@@ -2099,7 +2127,7 @@
           'City': order.gov,
           'Address': order.address,
           'COD Amount': order.cod,
-          'Description': desc,
+          'Description': desc + (order.notes ? ` - ${order.notes}` : ''),
           'Order Reference': order.id,
           'Allow Open Package': 'Yes'
         };
@@ -2112,20 +2140,8 @@
           'Governorate': order.gov,
           'Street Address': order.address,
           'COD': order.cod,
-          'Content': desc,
+          'Content': desc + (order.notes ? ` - ${order.notes}` : ''),
           'Reference': order.id
-        };
-      }
-      if (courier === 'mylerz') {
-        return {
-          'Customer Name': order.name,
-          'Mobile No': order.phone1,
-          'Secondary Mobile': order.phone2 || '',
-          'City': order.gov,
-          'Address': order.address,
-          'COD Value': order.cod,
-          'Package Description': desc,
-          'Merchant Reference': order.id
         };
       }
       if (courier === 'aramex') {
@@ -2136,7 +2152,7 @@
           'Destination City': order.gov,
           'Consignee Address': order.address,
           'COD Amount': order.cod,
-          'Goods Description': desc,
+          'Goods Description': desc + (order.notes ? ` - ${order.notes}` : ''),
           'Shipper Reference': order.id
         };
       }
@@ -2147,7 +2163,7 @@
         'موبايل 2': order.phone2 || '',
         'المحافظة': order.gov,
         'العنوان': order.address,
-        'محتوى الشحنة': desc,
+        'محتوى الشحنة': desc + (order.notes ? ` - ${order.notes}` : ''),
         'إجمالي التحصيل': order.cod
       };
     }
