@@ -180,7 +180,7 @@
             </label>
             <button type="button" onclick="document.getElementById('smart-paste-box').value=''" class="text-[11px] text-indigo-600 hover:underline font-bold">مسح</button>
           </div>
-          <textarea id="smart-paste-box" rows="3" onpaste="setTimeout(() => handleSmartAutoFill(false), 30)" placeholder="الصق رسالة العميل هنا وسيتم تفريغ الاسم، الموبايل، المحافظة، العنوان، الأصناف، والسعر تلقائياً..." class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+          <textarea id="smart-paste-box" rows="3" onpaste="setTimeout(() => handleSmartAutoFill(false), 30)" placeholder="الصق رسالة العميل هنا وسيتم تفريغ البيانات وإضافة أي منتج جديد للدليل تلقائياً..." class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
           <button type="button" onclick="handleSmartAutoFill(true)" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
             تفريغ البيانات الآن
           </button>
@@ -1014,6 +1014,17 @@
       return digits;
     }
 
+    function normalizeArabicText(str) {
+      return toWesternDigits(str || '')
+        .replace(/[*_~`🌟•\-]/g, ' ')
+        .replace(/أ|إ|آ/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
     function formatCurrency(num) {
       return Number(num || 0).toLocaleString('en-US');
     }
@@ -1068,6 +1079,77 @@
         el.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => el.remove(), 300);
       }, 3600);
+    }
+
+    // ==================== AUTO-REGISTER NEW PRODUCTS IN CATALOG ====================
+    function inferDefaultMaterialsForNewProduct(productName) {
+      const norm = normalizeArabicText(productName);
+      if (norm.includes('دعامه')) {
+        return [
+          { name: 'قطاعات وصاج منشر بالدعامة', qty: 1, unit: 'طقم' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('منشر')) {
+        return [
+          { name: 'قطاعات/صاج منشر', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('حامل') || norm.includes('رف') || norm.includes('ميكروويف') || norm.includes('فرن')) {
+        return [
+          { name: `صاج وشاسيه (${productName})`, qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      return [
+        { name: `خامات تصنيع (${productName})`, qty: 1, unit: 'قطعة' },
+        { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+        { name: 'تغليف ومستلزمات', qty: 1, unit: 'طقم' }
+      ];
+    }
+
+    function generateAutoSku(productName) {
+      const norm = normalizeArabicText(productName);
+      let prefix = 'PRD';
+      if (norm.includes('دعامه')) prefix = 'DRY-SUP';
+      else if (norm.includes('منشر')) prefix = 'DRY';
+      else if (norm.includes('حامل')) prefix = 'HLD';
+      else if (norm.includes('رف')) prefix = 'SHF';
+      else if (norm.includes('ترولي')) prefix = 'TRL';
+
+      let counter = 1;
+      let candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
+      while (products.some(p => p.sku.toUpperCase() === candidate.toUpperCase())) {
+        counter++;
+        candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
+      }
+      return candidate;
+    }
+
+    function ensureProductInCatalog(cleanName, estimatedUnitPrice = 0) {
+      const targetNorm = normalizeArabicText(cleanName);
+      const existing = products.find(p => normalizeArabicText(p.name) === targetNorm);
+      if (existing) {
+        return { product: existing, created: false };
+      }
+
+      const newProduct = {
+        sku: generateAutoSku(cleanName),
+        name: cleanName,
+        price: Math.max(0, Number(estimatedUnitPrice) || 0),
+        materials: inferDefaultMaterialsForNewProduct(cleanName)
+      };
+      products.push(newProduct);
+      return { product: newProduct, created: true };
     }
 
     // ==================== CLOUD URL VALIDATION & DATA PROTECTION ====================
@@ -1527,7 +1609,7 @@
       }
     }
 
-    // ==================== SMART AUTO-FILL PARSER ====================
+    // ==================== SMART AUTO-FILL PARSER WITH AUTO-CATALOG ====================
     function detectGovernorate(text) {
       const t = text.replace(/أ|إ|آ/g, 'ا').replace(/ة/g, 'ه');
       const map = [
@@ -1535,11 +1617,11 @@
         { gov: 'الفيوم', keys: ['الفيوم', 'طاميه', 'سنورس'] },
         { gov: 'دمياط', keys: ['دمياط', 'راس البر', 'فارسكور'] },
         { gov: 'الجيزة', keys: ['الجيزه', 'جيزه', 'اكتوبر', 'المنيب', 'بولاق الدكرور', 'عمرانيه', 'العمرانيه', 'الطوابق', 'فيصل', 'الهرم', 'الشيخ زايد', 'امبابه'] },
-        { gov: 'القاهرة', keys: ['القاهره', 'قاهره', 'المقطم', 'التجمع', 'مدينه بدر', 'بدر', 'الثوره', 'مدينه نصر', 'المعادي', 'حلوان', 'شبرا', 'مصر الجديده'] },
+        { gov: 'القاهرة', keys: ['القاهره', 'قاهره', 'المقطم', 'التجمع', 'القطميه', 'القطاميه', 'مدينه بدر', 'بدر', 'الثوره', 'مدينه نصر', 'المعادي', 'حلوان', 'شبرا', 'مصر الجديده'] },
         { gov: 'الإسكندرية', keys: ['الاسكندريه', 'اسكندريه', 'ابو تلات', 'كرموز', 'محرم بك', 'سموحه', 'سيدي بشر', 'العجمي', 'المنتزه'] },
         { gov: 'القليوبية', keys: ['القليوبيه', 'قليوب', 'بنها', 'شبرا الخيمه', 'الخانكه'] },
         { gov: 'الغربية', keys: ['الغربيه', 'المحله', 'طنطا', 'كفر الزيات', 'زفتي'] },
-        { gov: 'الدقهلية', keys: ['الدقهليه', 'المنصوره', 'ميت غمر', 'طلخا'] },
+        { gov: 'الدقهلية', keys: ['الدقهليه', 'دقهليه', 'ميت غمر', 'المنصوره', 'طلخا'] },
         { gov: 'الشرقية', keys: ['الشرقيه', 'الزقازيق', 'العاشر من رمضان', 'بلبيس'] },
         { gov: 'المنوفية', keys: ['المنوفيه', 'شبين الكوم', 'منوف', 'السادات'] },
         { gov: 'السويس', keys: ['السويس'] },
@@ -1559,6 +1641,25 @@
       return 'القاهرة';
     }
 
+    function extractColorFromLine(line) {
+      if (/ابيض|أبيض/i.test(line)) return 'أبيض';
+      if (/دهبي|ذهبي/i.test(line)) return 'ذهبي';
+      if (/فضي|سيلفر/i.test(line)) return 'فضي';
+      if (/كريمي|بيج/i.test(line)) return 'كريمي';
+      if (/اسود|أسود/i.test(line)) return 'أسود';
+      return 'أسود';
+    }
+
+    function buildCleanProductTitle(rawLine) {
+      let cleaned = rawLine
+        .replace(/[*_~`🌟•]/g, ' ')
+        .replace(/^\d+\s*(?:قطعه|قطعة|عدد)?\s*/i, '')
+        .replace(/\b(?:اسود|أسود|ابيض|أبيض|دهبي|ذهبي|فضي|سيلفر|كريمي|بيج)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned;
+    }
+
     function parseSingleOrderText(rawText) {
       const text = toWesternDigits(rawText).trim();
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -1574,7 +1675,7 @@
       if (totalMatch) {
         cod = Number(totalMatch[1]);
       } else {
-        const inlinePriceMatch = text.match(/(\d{3,4})\s*ج(?:\s|نيه|$)/i);
+        const inlinePriceMatch = text.match(/(\d{3,4})\s*ج(?:\s|نيه|نية|$)/i);
         if (inlinePriceMatch) cod = Number(inlinePriceMatch[1]);
         else {
           const lastNumLine = [...lines].reverse().find(l => /^\d{3,4}$/.test(l));
@@ -1584,29 +1685,29 @@
 
       const isFreeShipping = /الشحن\s*مجانا|شحن\s*مجاني/i.test(text);
       const shipping = isFreeShipping ? 0 : 75;
+      const estimatedNet = cod > 0 ? Math.max(0, cod - shipping) : 0;
 
       const items = [];
-      lines.forEach(line => {
-        const isDryingRack = /منشر/i.test(line);
-        if (isDryingRack) {
-          const hasWhite = /ابيض|أبيض/i.test(line);
-          const hasBlack = /اسود|أسود/i.test(line);
-          const qtyMatch = line.match(/^(\d+)\s*منشر/i) || line.match(/منشر[^\d]*(\d+)/i);
-          if (hasWhite && hasBlack) {
-            items.push({ sku: 'DRY-8C', qty: 1, color: 'أبيض' });
-            items.push({ sku: 'DRY-8C', qty: 1, color: 'أسود' });
-          } else {
-            const qty = qtyMatch ? Number(qtyMatch[1]) : 1;
-            const color = hasWhite ? 'أبيض' : (hasBlack ? 'أسود' : 'أبيض');
-            items.push({ sku: 'DRY-8C', qty, color });
-          }
+      const newlyAddedProducts = [];
+      const productKeywordRegex = /منشر|حامل|رف|ترولي|استاند|ستاند|جزامه|جزامة|شماعه|شماعة|ترابيزه|ترابيزة|ميكروويف|فرن|اير\s*فراير|دفايه|دفاية/i;
+
+      lines.slice(1).forEach(line => {
+        // Skip pure phone lines or pure price/total lines
+        if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
+        if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
+        if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
+
+        // 1. Check hooks explicitly
+        const hooksMatch = line.match(/(\d+)\s*(?:هوكات|هوك)/i);
+        if (hooksMatch && !productKeywordRegex.test(line)) {
+          items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
           return;
         }
 
-        const dimMatch = line.match(/(\d+)\s*(?:حامل)?[^\d\n]*?(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i) ||
-                         line.match(/(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i);
+        // 2. Check standard dimension holders (45x65, 40x60, 35x35)
+        const dimMatch = line.match(/(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i);
         if (dimMatch) {
-          const qtyPrefix = line.match(/^(\d+)\s*(?:حامل|قطعه|قطعة)?/i);
+          const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*(?:حامل|قطعه|قطعة)?/i);
           const qty = qtyPrefix ? Number(qtyPrefix[1]) : 1;
           const dimClean = dimMatch[0].replace(/\s+/g, '').replace(/[xX*]/g, '×');
           const isHollow = /مفرغ/i.test(line);
@@ -1614,13 +1715,45 @@
           if (dimClean.includes('45×65')) sku = isHollow ? 'HLD-4565-H' : 'HLD-4565-S';
           else if (dimClean.includes('40×60')) sku = isHollow ? 'HLD-4060-H' : 'HLD-4060-S';
           else if (dimClean.includes('35×35')) sku = 'HLD-3535-S';
-          const color = /ابيض|أبيض/i.test(line) ? 'أبيض' : (/دهبي|ذهبي/i.test(line) ? 'ذهبي' : 'أسود');
-          items.push({ sku, qty, color });
+          items.push({ sku, qty, color: extractColorFromLine(line) });
+          if (hooksMatch) items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
+          return;
         }
 
-        const hooksMatch = line.match(/(\d+)\s*(?:هوكات|هوك)/i);
-        if (hooksMatch) {
-          items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
+        // 3. Check product keywords (including new products like "منشر دعامة اسود بالحبال ومسامير التثبيت")
+        if (productKeywordRegex.test(line)) {
+          const isDryingRack = /منشر/i.test(line);
+          const hasDama = /دعامه|دعامة/i.test(line);
+          const color = extractColorFromLine(line);
+          const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*/);
+          const qty = qtyPrefix ? Math.max(1, Number(qtyPrefix[1])) : 1;
+
+          // Standard drying rack (without دعامة)
+          if (isDryingRack && !hasDama) {
+            const hasWhite = /ابيض|أبيض/i.test(line);
+            const hasBlack = /اسود|أسود/i.test(line);
+            if (hasWhite && hasBlack) {
+              items.push({ sku: 'DRY-8C', qty: 1, color: 'أبيض' });
+              items.push({ sku: 'DRY-8C', qty: 1, color: 'أسود' });
+            } else {
+              items.push({ sku: 'DRY-8C', qty, color });
+            }
+            return;
+          }
+
+          // Any other / new product variant (e.g., منشر دعامة بالحبال ومسامير التثبيت)
+          const cleanProdName = buildCleanProductTitle(line);
+          if (cleanProdName) {
+            const matchedExisting = products.find(p => normalizeArabicText(p.name) === normalizeArabicText(cleanProdName));
+            if (matchedExisting) {
+              items.push({ sku: matchedExisting.sku, qty, color });
+            } else {
+              const unitEst = qty > 0 ? Math.round(estimatedNet / qty) : estimatedNet;
+              const { product, created } = ensureProductInCatalog(cleanProdName, unitEst);
+              items.push({ sku: product.sku, qty, color });
+              if (created) newlyAddedProducts.push(product.name);
+            }
+          }
         }
       });
 
@@ -1628,23 +1761,29 @@
         items.push({ sku: 'DRY-8C', qty: 1, color: 'أبيض' });
       }
 
-      const name = lines[0].replace(/^#+\s*/, '').trim();
+      const name = lines[0]
+        .replace(/^#+\s*/, '')
+        .replace(/^اسم\s*[:\-]?\s*/i, '')
+        .trim();
+
       const addressParts = [];
       const notesParts = [];
       lines.slice(1).forEach(line => {
         if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
-        if (/(?:الاجمالي|الإجمالي|اجمالي)\s*[:\-]?\s*\d+/i.test(line)) return;
-        if (/^\d{3,4}\s*ج(?:\s|نيه|$)/i.test(line)) return;
-        if (/منشر|45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35/i.test(line)) {
+        if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
+        if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
+
+        if (productKeywordRegex.test(line)) {
           if (/بالحبال|مسامير|التركيب/i.test(line)) {
-            notesParts.push(line.replace(/\*+/g, '').trim());
+            notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
           }
           return;
         }
-        if (/مسامير|هوكات|هوك|التركيب|التوصيل|الشحن\s*مجانا|فودافون|التواصل|🌟/i.test(line)) {
-          notesParts.push(line.replace(/\*+/g, '').trim());
+
+        if (/مسامير|حبال|هوكات|هوك|التركيب|التوصيل|الشحن\s*مجانا|فودافون|التواصل|🌟/i.test(line)) {
+          notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
         } else {
-          addressParts.push(line.replace(/\*+/g, '').trim());
+          addressParts.push(line.replace(/[*_~`]/g, '').trim());
         }
       });
 
@@ -1669,7 +1808,8 @@
         cod,
         shipping,
         net: Math.max(0, cod - shipping),
-        status: 'قيد التصنيع'
+        status: 'قيد التصنيع',
+        newlyAddedProducts
       };
     }
 
@@ -1683,12 +1823,17 @@
       const chunks = raw.split('#').map(c => c.trim()).filter(Boolean);
       if (chunks.length > 1) {
         let added = 0;
+        const allNewProducts = [];
         chunks.forEach(chunk => {
           const parsed = parseSingleOrderText(chunk);
           if (parsed && parsed.name) {
+            const { newlyAddedProducts, ...orderData } = parsed;
+            if (newlyAddedProducts && newlyAddedProducts.length) {
+              allNewProducts.push(...newlyAddedProducts);
+            }
             orders.unshift({
               id: generateNextOrderId(),
-              ...parsed,
+              ...orderData,
               createdAt: new Date().toISOString().slice(0, 10)
             });
             added++;
@@ -1696,12 +1841,23 @@
         });
         document.getElementById('smart-paste-box').value = '';
         await persistData(true);
-        showToast(`تم استخراج وإضافة ${added} أوردرات دفعة واحدة بنجاح! 🎉`, 'success');
+        if (allNewProducts.length > 0) {
+          showToast(`تم إضافة ${added} أوردرات + تسجيل منتج جديد تلقائياً: ${[...new Set(allNewProducts)].join(' ، ')} ✨`, 'success');
+        } else {
+          showToast(`تم استخراج وإضافة ${added} أوردرات دفعة واحدة بنجاح! 🎉`, 'success');
+        }
         return;
       }
 
       const parsed = parseSingleOrderText(chunks[0]);
       if (!parsed) return;
+
+      if (parsed.newlyAddedProducts && parsed.newlyAddedProducts.length > 0) {
+        saveLocalOnly();
+        renderCatalogView();
+        updateKPIsAndBadges();
+        showToast(`تمت إضافة منتج جديد للدليل تلقائياً: ${parsed.newlyAddedProducts.join(' ، ')} ✨`, 'info');
+      }
 
       document.getElementById('cust-name').value = parsed.name;
       document.getElementById('cust-phone1').value = parsed.phone1;
