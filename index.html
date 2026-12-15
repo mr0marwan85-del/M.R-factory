@@ -181,7 +181,7 @@
             <button type="button" onclick="document.getElementById('smart-paste-box').value=''" class="text-[11px] text-indigo-600 hover:underline font-bold">مسح</button>
           </div>
           <textarea id="smart-paste-box" rows="3" onpaste="setTimeout(() => handleSmartAutoFill(false), 30)" placeholder="الصق رسالة العميل هنا وسيتم تفريغ البيانات وإضافة أي منتج جديد للدليل تلقائياً..." class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
-          <button type="button" onclick="handleSmartAutoFill(true)" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+          <button type="button" id="autofill-now-btn" onclick="handleSmartAutoFill(true)" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
             تفريغ البيانات الآن
           </button>
         </div>
@@ -241,7 +241,7 @@
             <div id="order-items-container" class="space-y-2"></div>
           </div>
 
-          <!-- Linked Financial Fields (COD, Shipping = 75 default, Net Price) -->
+          <!-- Linked Financial Fields (COD, Shipping = 80 default, Net Price) -->
           <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
@@ -250,7 +250,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-extrabold text-slate-700 mb-1">سعر الشحن (ج.م)</label>
-                <input type="number" id="order-shipping" required min="0" step="1" value="75" oninput="syncFinancials('shipping')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-amber-700 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                <input type="number" id="order-shipping" required min="0" step="1" value="80" oninput="syncFinancials('shipping')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-amber-700 focus:ring-2 focus:ring-indigo-500 outline-none" />
               </div>
               <div>
                 <label class="block text-[11px] font-extrabold text-emerald-800 mb-1">السعر بعد الشحن (صافي)</label>
@@ -601,4 +601,2107 @@
       'الفيوم': 'Faiyum',
       'الأقصر': 'Luxor',
       'مطروح': 'Matruh',
-      'المنيا': 'Minya
+      'المنيا': 'Minya',
+      'الوادي الجديد': 'El Wadi el Gedid',
+      'شمال سيناء': 'North Sinai',
+      'قنا': 'Qena',
+      'البحر الأحمر': 'Red Sea',
+      'سوهاج': 'Sohag',
+      'جنوب سيناء': 'South Sinai',
+      'الساحل الشمالي': 'North Coast',
+      'بنها': 'Banha City'
+    };
+
+    const EGYPT_GOVERNORATES = [
+      'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية',
+      'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس',
+      'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان',
+      'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      {
+        sku: 'HLD-4565-H',
+        name: 'حامل معدني 45×65 مفرغ',
+        price: 575,
+        materials: [
+          { name: 'صاج ليزر 45×65', qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'HLD-4565-S',
+        name: 'حامل معدني 45×65 مصمط',
+        price: 775,
+        materials: [
+          { name: 'صاج مصمط 45×65', qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'HLD-4060-H',
+        name: 'حامل معدني 40×60 مفرغ',
+        price: 525,
+        materials: [
+          { name: 'صاج ليزر 40×60', qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'HLD-4060-S',
+        name: 'حامل معدني 40×60 مصمط',
+        price: 675,
+        materials: [
+          { name: 'صاج مصمط 40×60', qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'HLD-3535-S',
+        name: 'حامل معدني 35×35 مصمط',
+        price: 525,
+        materials: [
+          { name: 'صاج مصمط 35×35', qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'DRY-8C',
+        name: 'منشر ملابس بالحبال ومسامير التثبيت',
+        price: 360,
+        materials: [
+          { name: 'قطاعات/صاج منشر', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'DRY-FLD',
+        name: 'منشر',
+        price: 420,
+        materials: [
+          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'DRY-SMT',
+        name: 'منشر ذكي',
+        price: 550,
+        materials: [
+          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ]
+      },
+      {
+        sku: 'HK-01',
+        name: 'هوكات معدنية إضافية',
+        price: 15,
+        materials: [
+          { name: 'هوك معدن مدهون إلكتروستاتيك', qty: 1, unit: 'قطعة' }
+        ]
+      }
+    ];
+
+    const DEFAULT_ORDERS = [
+      {
+        id: 'ORD-1001',
+        name: 'أ. ناديه السيد عيد عيد',
+        phone1: '01004298325',
+        phone2: '01003430750',
+        gov: 'دمياط',
+        address: 'دمياط القديمه - شارع مديرية الطب البيطري - برج المستقبل مدخل 2',
+        items: [{ sku: 'HLD-4565-H', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 650,
+        shipping: 80,
+        net: 575,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1002',
+        name: 'أ. محمد احمد',
+        phone1: '01131195228',
+        phone2: '',
+        gov: 'الجيزة',
+        address: 'المنيب الاصبجى شارع على اوله كافيه بودى',
+        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 750,
+        shipping: 80,
+        net: 675,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1003',
+        name: 'أ. عبدالله محمد عبدالله',
+        phone1: '01129365751',
+        phone2: '',
+        gov: 'القليوبية',
+        address: '10 ش غنيم خلف المحكمة قليوب البلد',
+        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + 5 هوكات',
+        cod: 800,
+        shipping: 80,
+        net: 725,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1004',
+        name: 'أ. امل رجب',
+        phone1: '01271964329',
+        phone2: '',
+        gov: 'الإسكندرية',
+        address: '5 ش الشيخ الجارحي كرموز اسكندريه متفرع من عامود السواري ع الترام',
+        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 750,
+        shipping: 80,
+        net: 675,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1005',
+        name: 'أ. اسلام عادل مبروك',
+        phone1: '01066351381',
+        phone2: '01026516921',
+        gov: 'الجيزة',
+        address: '2 حاره محمد الضبع شارع عبد الرازق خطاب متفرع من شارع ناهيا بولاق الدكرور الجيزه',
+        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + 6 هوكات',
+        cod: 660,
+        shipping: 80,
+        net: 585,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1006',
+        name: 'أ. عبدالله محمد',
+        phone1: '01202126876',
+        phone2: '',
+        gov: 'الإسكندرية',
+        address: 'الاسكندريه دخله قناه السويس محرم بك امام سور الحميات علي الترام',
+        items: [{ sku: 'HLD-3535-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + التركيب - التوصيل الخميس',
+        cod: 620,
+        shipping: 80,
+        net: 545,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1007',
+        name: 'أ. سامي علي عبد الشافي',
+        phone1: '01012703331',
+        phone2: '',
+        gov: 'السويس',
+        address: 'السويس السلام 1 شارع مكتب البريد',
+        items: [{ sku: 'HLD-4565-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 850,
+        shipping: 80,
+        net: 775,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1008',
+        name: 'أ. مني جابر',
+        phone1: '01222515238',
+        phone2: '',
+        gov: 'القاهرة',
+        address: '32 ش الثوره ايديال ارض الشركه محافظه القاهره',
+        items: [{ sku: 'HLD-4565-H', qty: 2, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 1200,
+        shipping: 80,
+        net: 1125,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1009',
+        name: 'أ. ماريانا',
+        phone1: '01118251169',
+        phone2: '',
+        gov: 'الجيزة',
+        address: 'الجيزه عمرانيه غربيه 56 شارع يعقوب متفرع من شارع مستشفي الصدر',
+        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + 5 هوكات',
+        cod: 650,
+        shipping: 80,
+        net: 575,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1010',
+        name: 'أ. ناهد ابراهيم',
+        phone1: '01023722122',
+        phone2: '',
+        gov: 'سوهاج',
+        address: 'سوهاج ش الجمهوريه أعلى برج ماكدونالز',
+        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 800,
+        shipping: 80,
+        net: 725,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1011',
+        name: 'أ. شروق عادل',
+        phone1: '01146949949',
+        phone2: '',
+        gov: 'القاهرة',
+        address: 'ق 303 الحي التالت - المجاوره الرابعه مدينه بدر القاهره جامعه بدر امام بوابه 3',
+        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت',
+        cod: 600,
+        shipping: 80,
+        net: 525,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1012',
+        name: 'أ. عمرو اسماعيل',
+        phone1: '01229144166',
+        phone2: '',
+        gov: 'الجيزة',
+        address: 'الجيزة - الطوابق - اسم الصفا والمروه - رقم 48',
+        items: [
+          { sku: 'HLD-4060-S', qty: 1, color: 'أسود' },
+          { sku: 'HLD-3535-S', qty: 1, color: 'أسود' }
+        ],
+        notes: 'مسامير التثبيت - الشحن مجانا',
+        cod: 1200,
+        shipping: 0,
+        net: 1200,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1013',
+        name: 'ام مالك',
+        phone1: '01276638134',
+        phone2: '01551349420',
+        gov: 'الغربية',
+        address: 'اول طريق دخله المحله الكبري عند نادي المحامين معروف في داخله المحله',
+        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + 5 هوكات',
+        cod: 800,
+        shipping: 80,
+        net: 725,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1014',
+        name: 'أ. اية حسن',
+        phone1: '01016516608',
+        phone2: '',
+        gov: 'المنيا',
+        address: 'المنيا كوبري المنصوره القديم',
+        items: [{ sku: 'HLD-4565-S', qty: 1, color: 'أسود' }],
+        notes: 'مسامير التثبيت + 5 هوكات',
+        cod: 900,
+        shipping: 80,
+        net: 825,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-13'
+      },
+      {
+        id: 'ORD-1015',
+        name: 'أيمن زيتون',
+        phone1: '01032379565',
+        phone2: '0452838249',
+        gov: 'البحيرة',
+        address: 'ادكو شارع البحر من مصنع الزبادي للغرب جنب سوبر ماركت عصام',
+        items: [
+          { sku: 'DRY-FLD', qty: 1, color: 'أبيض' },
+          { sku: 'DRY-FLD', qty: 1, color: 'أسود' }
+        ],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 820,
+        shipping: 80,
+        net: 745,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1016',
+        name: 'مراد محمود',
+        phone1: '01005833583',
+        phone2: '',
+        gov: 'الفيوم',
+        address: 'مركز طاميه أمام المحكمه',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1017',
+        name: 'احمد اسعد مامون',
+        phone1: '01026669782',
+        phone2: '',
+        gov: 'الإسكندرية',
+        address: 'ابو تلات. الكيلو 25 اخر شارع ابو تلات الرئيسي. يسار. خامس. عمارة علي البحر',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
+        notes: 'بالحبال والتركيب شامل المسامير - الدفع فودافون كاش - التواصل قبل التسليم والتركيب بفترة',
+        cod: 505,
+        shipping: 80,
+        net: 430,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1018',
+        name: 'زياد على',
+        phone1: '01113378733',
+        phone2: '01069859596',
+        gov: 'الجيزة',
+        address: 'أكتوبر الجديدة 800فدان قطاع د عمارة 466',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1019',
+        name: 'أية صفوت سعد',
+        phone1: '01099468091',
+        phone2: '',
+        gov: 'القاهرة',
+        address: 'فيلا ١٧١ البنفسج ١٠ الدور ٢ شقه ٤ التجمع الاول',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
+        notes: 'بالحبال ومسامير التثبيت - التوصيل من الساعة 9 ل 4',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1020',
+        name: 'سارة سلام',
+        phone1: '01022802124',
+        phone2: '',
+        gov: 'البحيرة',
+        address: 'رشيد قبل الموقف الجديد بجوار محطة بنزين اولى انيرچى',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1021',
+        name: 'غادة حمدي',
+        phone1: '01126957941',
+        phone2: '',
+        gov: 'الجيزة',
+        address: '٢٤ش الإيمان من ش النخلة مدينة النجوم بولاق الدكرور',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      },
+      {
+        id: 'ORD-1022',
+        name: 'ناني الراهيم',
+        phone1: '01067013246',
+        phone2: '',
+        gov: 'القاهرة',
+        address: 'المقطم - الهضبه الوسطي - السبعين فدان - عمارات انيس حلمي - عماره 48 ، الدور الثالث ، شقة 12',
+        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
+        notes: 'بالحبال ومسامير التثبيت',
+        cod: 435,
+        shipping: 80,
+        net: 360,
+        status: 'قيد التصنيع',
+        createdAt: '2026-12-14'
+      }
+    ];
+
+    // ==================== APPLICATION STATE ====================
+    let orders = [];
+    let products = [];
+    let currentFilter = 'all';
+    let selectedOrderIds = new Set();
+    let cloudConfig = { dbUrl: '', roomId: 'MR-FACTORY-MAIN', enabled: false };
+    let cloudPollTimer = null;
+    let firebaseEventSource = null;
+    let lastCloudUpdatedAt = 0;
+
+    // ==================== UTILITIES & NORMALIZATION ====================
+    function toWesternDigits(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
+    }
+
+    function normalizePhone(phone) {
+      let digits = toWesternDigits(phone).replace(/\D/g, '');
+      if (digits.startsWith('201') && digits.length === 12) digits = '0' + digits.slice(2);
+      return digits;
+    }
+
+    function normalizeArabicText(str) {
+      return toWesternDigits(str || '')
+        .replace(/[*_~`🌟•\-()（）]/g, ' ')
+        .replace(/أ|إ|آ/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
+    function formatCurrency(num) {
+      return Number(num || 0).toLocaleString('en-US');
+    }
+
+    function toCleanArray(val) {
+      if (!val) return [];
+      const arr = Array.isArray(val) ? val : Object.values(val);
+      return arr.filter(item => item !== null && item !== undefined);
+    }
+
+    function normalizeOrderRecord(o) {
+      return {
+        ...o,
+        items: toCleanArray(o.items).map(it => ({
+          sku: it.sku || 'HLD-4060-S',
+          qty: Number(it.qty) || 1,
+          color: it.color || 'أسود'
+        })),
+        cod: Number(o.cod) || 0,
+        shipping: o.shipping !== undefined ? Number(o.shipping) : 80,
+        net: o.net !== undefined ? Number(o.net) : Math.max(0, (Number(o.cod) || 0) - 80),
+        status: o.status || 'قيد التصنيع'
+      };
+    }
+
+    function normalizeProductRecord(p) {
+      return {
+        ...p,
+        price: Number(p.price) || 0,
+        materials: toCleanArray(p.materials).map(m => ({
+          name: m.name || '',
+          qty: Number(m.qty) || 1,
+          unit: m.unit || 'وحدة'
+        }))
+      };
+    }
+
+    function standardizeCatalogList(rawList) {
+      const normalized = rawList.map(p => {
+        if (p.sku === 'DRY-FLD' || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي')) {
+          return { ...p, sku: 'DRY-FLD', name: 'منشر' };
+        }
+        if (
+          p.sku === 'DRY-SMT' ||
+          normalizeArabicText(p.name) === normalizeArabicText('منشر ذكي') ||
+          normalizeArabicText(p.name) === normalizeArabicText('منشر زكي') ||
+          normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي (الذكي)') ||
+          normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي ( الزكي)')
+        ) {
+          return { ...p, sku: 'DRY-SMT', name: 'منشر ذكي' };
+        }
+        return p;
+      });
+
+      DEFAULT_PRODUCTS.forEach(defProd => {
+        const exists = normalized.some(p => p.sku === defProd.sku || normalizeArabicText(p.name) === normalizeArabicText(defProd.name));
+        if (!exists) normalized.push(JSON.parse(JSON.stringify(defProd)));
+      });
+
+      return normalized;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700',
+        warning: 'bg-amber-500 text-slate-950 border-amber-600'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // ==================== AUTO-REGISTER NEW PRODUCTS IN CATALOG ====================
+    function inferDefaultMaterialsForNewProduct(productName) {
+      const norm = normalizeArabicText(productName);
+      if (norm.includes('الذكي') || norm.includes('ذكي') || norm.includes('زكي') || norm.includes('سمارت')) {
+        return [
+          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('قابل للطي') || norm.includes('طي')) {
+        return [
+          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('دعامه')) {
+        return [
+          { name: 'قطاعات وصاج منشر بالدعامة', qty: 1, unit: 'طقم' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('منشر')) {
+        return [
+          { name: 'قطاعات/صاج منشر', qty: 1, unit: 'منشر' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      if (norm.includes('حامل') || norm.includes('رف') || norm.includes('ميكروويف') || norm.includes('فرن')) {
+        return [
+          { name: `صاج وشاسيه (${productName})`, qty: 1, unit: 'قطعة' },
+          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
+          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
+        ];
+      }
+      return [
+        { name: `خامات تصنيع (${productName})`, qty: 1, unit: 'قطعة' },
+        { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
+        { name: 'تغليف ومستلزمات', qty: 1, unit: 'طقم' }
+      ];
+    }
+
+    function generateAutoSku(productName) {
+      const norm = normalizeArabicText(productName);
+      let prefix = 'PRD';
+      if (norm.includes('ذكي') || norm.includes('زكي') || norm.includes('سمارت')) prefix = 'DRY-SMT';
+      else if (norm.includes('طي')) prefix = 'DRY-FLD';
+      else if (norm.includes('دعامه')) prefix = 'DRY-SUP';
+      else if (norm.includes('منشر')) prefix = 'DRY';
+      else if (norm.includes('حامل')) prefix = 'HLD';
+      else if (norm.includes('رف')) prefix = 'SHF';
+      else if (norm.includes('ترولي')) prefix = 'TRL';
+
+      let counter = 1;
+      let candidate = prefix.includes('-') ? prefix : `${prefix}-${String(counter).padStart(2, '0')}`;
+      while (products.some(p => p.sku.toUpperCase() === candidate.toUpperCase())) {
+        counter++;
+        candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
+      }
+      return candidate;
+    }
+
+    function ensureProductInCatalog(cleanName, estimatedUnitPrice = 0) {
+      const targetNorm = normalizeArabicText(cleanName);
+      const existing = products.find(p => normalizeArabicText(p.name) === targetNorm);
+      if (existing) {
+        return { product: existing, created: false };
+      }
+
+      const newProduct = {
+        sku: generateAutoSku(cleanName),
+        name: cleanName,
+        price: Math.max(0, Number(estimatedUnitPrice) || 0),
+        materials: inferDefaultMaterialsForNewProduct(cleanName)
+      };
+      products.push(newProduct);
+      return { product: newProduct, created: true };
+    }
+
+    // ==================== CLOUD URL VALIDATION & DATA PROTECTION ====================
+    function sanitizeFirebaseUrl(rawUrl) {
+      let url = (rawUrl || '').trim();
+      url = url.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
+      return url;
+    }
+
+    function validateFirebaseUrl(url) {
+      if (!url || !url.startsWith('http')) {
+        return { valid: false, reason: 'يرجى إدخال رابط يبدأ بـ https://' };
+      }
+      if (url.includes('console.firebase.google.com')) {
+        return {
+          valid: false,
+          reason: 'هذا رابط لوحة التحكم! انسخ رابط قاعدة البيانات الذي ينتهي بـ .firebaseio.com أو .firebasedatabase.app'
+        };
+      }
+      if (!url.includes('firebaseio.com') && !url.includes('firebasedatabase.app')) {
+        return {
+          valid: false,
+          reason: 'الرابط يجب أن ينتهي بـ .firebaseio.com أو .firebasedatabase.app'
+        };
+      }
+      return { valid: true };
+    }
+
+    function loadInitialData() {
+      try {
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        products = savedProducts ? toCleanArray(JSON.parse(savedProducts)).map(normalizeProductRecord) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        if (products.length === 0) products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        products = standardizeCatalogList(products);
+
+        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        orders = savedOrders ? toCleanArray(JSON.parse(savedOrders)).map(normalizeOrderRecord) : JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+        if (orders.length === 0) orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+      } catch (e) {
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlDb = params.get('fb') || params.get('db');
+      const urlRoom = params.get('room');
+      if (urlDb) {
+        const cleanDb = sanitizeFirebaseUrl(urlDb);
+        const check = validateFirebaseUrl(cleanDb);
+        if (check.valid) {
+          cloudConfig = {
+            dbUrl: cleanDb,
+            roomId: (urlRoom || 'MR-FACTORY-MAIN').trim(),
+            enabled: true
+          };
+          localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
+        }
+      } else {
+        try {
+          const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD);
+          if (savedCloud) cloudConfig = JSON.parse(savedCloud);
+        } catch (e) {}
+      }
+
+      saveLocalOnly();
+    }
+
+    function saveLocalOnly() {
+      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    }
+
+    async function persistData(pushToCloud = true) {
+      saveLocalOnly();
+      refreshAllViews();
+      if (pushToCloud && cloudConfig.enabled && cloudConfig.dbUrl) {
+        await pushStateToFirebase();
+      }
+    }
+
+    function getFirebaseEndpoint() {
+      const cleanUrl = sanitizeFirebaseUrl(cloudConfig.dbUrl);
+      const cleanRoom = (cloudConfig.roomId || 'MR-FACTORY-MAIN').replace(/[^a-zA-Z0-9_-]/g, '_');
+      return `${cleanUrl}/mr_factory/${cleanRoom}.json`;
+    }
+
+    async function pushStateToFirebase(notify = false) {
+      if (!cloudConfig.enabled || !cloudConfig.dbUrl) return;
+      try {
+        const now = Date.now();
+        lastCloudUpdatedAt = now;
+        const payload = { orders, products, updatedAt: now };
+        const res = await fetch(getFirebaseEndpoint(), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const timeStr = new Date(now).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        updateCloudBadge(true, timeStr);
+        if (notify) showToast('تم رفع بيانات هذا الجهاز إلى السحابة بنجاح ⬆️', 'success');
+      } catch (err) {
+        updateCloudBadge(false, 'خطأ صلاحيات/اتصال');
+        if (notify) showToast('تعذر الرفع للسحابة: تأكد من تفعيل Test Mode في Firebase', 'error');
+      }
+    }
+
+    function applyRemoteSnapshot(remoteData, showNotification = false) {
+      if (!remoteData || typeof remoteData !== 'object') return false;
+      const remoteOrders = toCleanArray(remoteData.orders).map(normalizeOrderRecord);
+      const remoteProducts = toCleanArray(remoteData.products).map(normalizeProductRecord);
+      const remoteTs = Number(remoteData.updatedAt) || Date.now();
+
+      lastCloudUpdatedAt = remoteTs;
+      if (remoteOrders.length > 0) orders = remoteOrders;
+      if (remoteProducts.length > 0) {
+        products = standardizeCatalogList(remoteProducts);
+      }
+
+      saveLocalOnly();
+      refreshAllViews();
+      if (showNotification) {
+        showToast('تم تحديث البيانات تلقائياً من السحابة ☁️', 'info');
+      }
+      return true;
+    }
+
+    async function connectAndSyncSafely(isInitialConnect = false) {
+      if (!cloudConfig.enabled || !cloudConfig.dbUrl) return;
+      try {
+        const res = await fetch(getFirebaseEndpoint());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (!data || (!data.orders && !data.products)) {
+          await pushStateToFirebase(false);
+          if (isInitialConnect) {
+            showToast('تم إنشاء غرفة مصنع M.R على السحابة ورفع البيانات الأولية ☁️', 'success');
+          }
+        } else {
+          const remoteTs = Number(data.updatedAt) || 0;
+          if (isInitialConnect || remoteTs > lastCloudUpdatedAt) {
+            applyRemoteSnapshot(data, !isInitialConnect);
+            if (isInitialConnect) {
+              showToast(`تم تحميل ${orders.length} أوردر من السحابة بنجاح ⬇️`, 'success');
+            }
+          }
+        }
+        const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        updateCloudBadge(true, timeStr);
+      } catch (err) {
+        updateCloudBadge(false, 'تعذر الوصول');
+        if (isInitialConnect) {
+          showToast('تعذر الاتصال بـ Firebase: تأكد من الرابط وتفعيل Start in test mode', 'error');
+        }
+      }
+    }
+
+    function startRealtimeListeners() {
+      stopRealtimeListeners();
+      document.getElementById('fb-db-url').value = cloudConfig.dbUrl || '';
+      document.getElementById('fb-room-id').value = cloudConfig.roomId || 'MR-FACTORY-MAIN';
+
+      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
+        updateCloudBadge(false, 'محلي');
+        return;
+      }
+
+      updateCloudBadge(true, 'جاري الاتصال...');
+      connectAndSyncSafely(true);
+
+      try {
+        firebaseEventSource = new EventSource(getFirebaseEndpoint());
+        firebaseEventSource.addEventListener('put', (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed && parsed.path === '/' && parsed.data) {
+              const remoteTs = Number(parsed.data.updatedAt) || 0;
+              if (remoteTs > lastCloudUpdatedAt) {
+                applyRemoteSnapshot(parsed.data, true);
+              }
+              const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+              updateCloudBadge(true, timeStr);
+            }
+          } catch (err) {}
+        });
+      } catch (e) {}
+
+      cloudPollTimer = setInterval(() => connectAndSyncSafely(false), 5000);
+    }
+
+    function stopRealtimeListeners() {
+      if (cloudPollTimer) {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = null;
+      }
+      if (firebaseEventSource) {
+        firebaseEventSource.close();
+        firebaseEventSource = null;
+      }
+    }
+
+    function updateCloudBadge(connected, label) {
+      const dot = document.getElementById('cloud-dot');
+      const text = document.getElementById('cloud-status-text');
+      const banner = document.getElementById('cloud-modal-status-banner');
+      if (connected) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = `☁️ متصل سحابياً (${label})`;
+        if (banner) {
+          banner.className = 'rounded-xl p-3 border text-xs font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
+          banner.textContent = `✓ متصل سحابياً بغرفة (${cloudConfig.roomId}) — آخر مزامنة: ${label}`;
+        }
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        text.textContent = `☁️ المزامنة السحابية (${label})`;
+        if (banner) {
+          banner.className = 'rounded-xl p-3 border text-xs font-bold bg-slate-50 border-slate-200 text-slate-700';
+          banner.textContent = `الحالة: ${label}`;
+        }
+      }
+    }
+
+    function openCloudModal() {
+      document.getElementById('fb-db-url').value = cloudConfig.dbUrl || '';
+      document.getElementById('fb-room-id').value = cloudConfig.roomId || 'MR-FACTORY-MAIN';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    }
+
+    async function saveCloudConfig() {
+      const cleanUrl = sanitizeFirebaseUrl(document.getElementById('fb-db-url').value);
+      const room = document.getElementById('fb-room-id').value.trim() || 'MR-FACTORY-MAIN';
+
+      const check = validateFirebaseUrl(cleanUrl);
+      if (!check.valid) {
+        showToast(check.reason, 'error');
+        return;
+      }
+
+      document.getElementById('fb-db-url').value = cleanUrl;
+      cloudConfig = { dbUrl: cleanUrl, roomId: room, enabled: true };
+      localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
+      startRealtimeListeners();
+    }
+
+    function disconnectCloud() {
+      cloudConfig.enabled = false;
+      localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
+      stopRealtimeListeners();
+      updateCloudBadge(false, 'محلي');
+      showToast('تم إيقاف المزامنة السحابية والعودة للوضع المحلي', 'info');
+    }
+
+    async function manualPushToCloud() {
+      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
+        showToast('فعّل الاتصال السحابي أولاً بالضغط على "حفظ وتفعيل الاتصال"', 'warning');
+        return;
+      }
+      await pushStateToFirebase(true);
+    }
+
+    async function manualPullFromCloud() {
+      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
+        showToast('فعّل الاتصال السحابي أولاً بالضغط على "حفظ وتفعيل الاتصال"', 'warning');
+        return;
+      }
+      lastCloudUpdatedAt = 0;
+      await connectAndSyncSafely(true);
+    }
+
+    function copyEmployeeReadyLink() {
+      const cleanUrl = sanitizeFirebaseUrl(document.getElementById('fb-db-url').value) || cloudConfig.dbUrl;
+      const room = document.getElementById('fb-room-id').value.trim() || cloudConfig.roomId || 'MR-FACTORY-MAIN';
+
+      const check = validateFirebaseUrl(cleanUrl);
+      if (!check.valid) {
+        showToast(check.reason, 'warning');
+        return;
+      }
+
+      const currentHref = window.location.href.split('?')[0];
+      if (currentHref.startsWith('file:') || currentHref.startsWith('blob:') || currentHref.includes('srcdoc')) {
+        showToast('تنبيه: أنت تفتح السيستم من معاينة محلية! ارفع ملف index.html على استضافة ليعمل الرابط عند الموظفين.', 'warning');
+      }
+
+      const shareUrl = `${currentHref}?fb=${encodeURIComponent(cleanUrl)}&room=${encodeURIComponent(room)}`;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('تم نسخ رابط الموظفين الجاهز! أرسله لهم على واتساب 🔗', 'success');
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify({ factory: 'M.R', exportedAt: new Date().toISOString(), orders, products }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MR_Factory_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('تم تحميل ملف النسخة الاحتياطية بنجاح 💾', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.orders) orders = toCleanArray(parsed.orders).map(normalizeOrderRecord);
+          if (parsed.products) products = standardizeCatalogList(toCleanArray(parsed.products).map(normalizeProductRecord));
+          await persistData(true);
+          closeCloudModal();
+          showToast(`تم استيراد ${orders.length} أوردر بنجاح!`, 'success');
+        } catch (err) {
+          showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== DUPLICATE PHONE DETECTION ====================
+    function getDuplicatePhoneMap() {
+      const phoneToOrderIds = {};
+      orders.forEach(order => {
+        const p1 = normalizePhone(order.phone1);
+        const p2 = normalizePhone(order.phone2);
+        [p1, p2].forEach(p => {
+          if (p && p.length >= 8) {
+            if (!phoneToOrderIds[p]) phoneToOrderIds[p] = new Set();
+            phoneToOrderIds[p].add(order.id);
+          }
+        });
+      });
+      return phoneToOrderIds;
+    }
+
+    function getOrderDuplicatePeers(order, phoneMap) {
+      const peers = new Set();
+      [normalizePhone(order.phone1), normalizePhone(order.phone2)].forEach(p => {
+        if (p && phoneMap[p] && phoneMap[p].size > 1) {
+          phoneMap[p].forEach(id => {
+            if (id !== order.id) peers.add(id);
+          });
+        }
+      });
+      return Array.from(peers);
+    }
+
+    function checkLiveDuplicatePhone() {
+      const p1 = normalizePhone(document.getElementById('cust-phone1').value);
+      const p2 = normalizePhone(document.getElementById('cust-phone2').value);
+      const editId = document.getElementById('edit-order-id').value;
+      const box = document.getElementById('live-duplicate-warning');
+
+      const matches = orders.filter(o => {
+        if (o.id === editId) return false;
+        const op1 = normalizePhone(o.phone1);
+        const op2 = normalizePhone(o.phone2);
+        return (p1 && p1.length >= 8 && (op1 === p1 || op2 === p1)) ||
+               (p2 && p2.length >= 8 && (op1 === p2 || op2 === p2));
+      });
+
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="font-extrabold">⚠️ تنبيه: هذا الرقم مسجل مسبقاً على السيستم!</div>
+        <ul class="list-disc list-inside space-y-0.5 text-[11px]">
+          ${matches.map(m => `<li><strong>${m.id}</strong> — ${m.name} (${m.gov}) | الحالة: <strong>${m.status}</strong> | الإجمالي: ${m.cod} ج.م</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    function filterByPhone(phone) {
+      document.getElementById('search-orders').value = normalizePhone(phone);
+      setOrderFilter('all');
+      showToast(`تم عرض جميع الأوردرات المسجلة للرقم ${phone}`, 'info');
+    }
+
+    // ==================== ORDER FORM & FINANCIALS ====================
+    function populateGovernorates() {
+      const sel = document.getElementById('cust-gov');
+      sel.innerHTML = EGYPT_GOVERNORATES.map(g => `<option value="${g}">${g}</option>`).join('');
+    }
+
+    function normalizeColorChoice(colorVal) {
+      const c = String(colorVal || '').trim();
+      if (/ابيض|أبيض/i.test(c)) return 'أبيض';
+      if (/اسود|أسود/i.test(c)) return 'أسود';
+      return c || 'أسود';
+    }
+
+    function addOrderItemRow(sku = '', qty = 1, color = 'أسود') {
+      const container = document.getElementById('order-items-container');
+      const row = document.createElement('div');
+      row.className = 'order-item-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
+      const defaultSku = sku || (products[0] ? products[0].sku : 'DRY-8C');
+      const normalizedColor = normalizeColorChoice(color);
+      const isStandardTwoColors = normalizedColor === 'أبيض' || normalizedColor === 'أسود';
+
+      row.innerHTML = `
+        <div class="col-span-6">
+          <select class="item-sku w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold outline-none" onchange="recalcPriceFromItems()">
+            ${products.map(p => `<option value="${p.sku}" ${p.sku === defaultSku ? 'selected' : ''}>${p.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-span-3">
+          <select class="item-color w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none">
+            <option value="أبيض" ${normalizedColor === 'أبيض' ? 'selected' : ''}>أبيض</option>
+            <option value="أسود" ${normalizedColor === 'أسود' ? 'selected' : ''}>أسود</option>
+            ${!isStandardTwoColors ? `<option value="${normalizedColor}" selected>${normalizedColor}</option>` : ''}
+          </select>
+        </div>
+        <div class="col-span-2">
+          <input type="number" value="${qty}" min="1" onchange="recalcPriceFromItems()" class="item-qty w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none" />
+        </div>
+        <div class="col-span-1 text-center">
+          <button type="button" onclick="removeOrderItemRow(this)" class="text-rose-500 hover:text-rose-700 font-black text-sm">✕</button>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    function removeOrderItemRow(btn) {
+      const container = document.getElementById('order-items-container');
+      if (container.children.length <= 1) {
+        showToast('يجب أن يحتوي الأوردر على صنف واحد على الأقل', 'warning');
+        return;
+      }
+      btn.closest('.order-item-row').remove();
+      recalcPriceFromItems();
+    }
+
+    function recalcPriceFromItems() {
+      const rows = document.querySelectorAll('#order-items-container .order-item-row');
+      let netSum = 0;
+      rows.forEach(r => {
+        const sku = r.querySelector('.item-sku').value;
+        const qty = Number(r.querySelector('.item-qty').value) || 1;
+        const prod = products.find(p => p.sku === sku);
+        if (prod) netSum += prod.price * qty;
+      });
+      const ship = Number(document.getElementById('order-shipping').value) || 0;
+      document.getElementById('order-net').value = netSum;
+      document.getElementById('order-cod').value = netSum + ship;
+    }
+
+    function syncFinancials(changedField) {
+      const codEl = document.getElementById('order-cod');
+      const shipEl = document.getElementById('order-shipping');
+      const netEl = document.getElementById('order-net');
+
+      const cod = Number(codEl.value) || 0;
+      const ship = Number(shipEl.value) || 0;
+      const net = Number(netEl.value) || 0;
+
+      if (changedField === 'cod' || changedField === 'shipping') {
+        netEl.value = Math.max(0, cod - ship);
+      } else if (changedField === 'net') {
+        codEl.value = Math.max(0, net + ship);
+      }
+    }
+
+    // ==================== SMART AUTO-FILL PARSER WITH AUTO-CATALOG ====================
+    function detectGovernorate(text) {
+      const t = text.replace(/أ|إ|آ/g, 'ا').replace(/ة/g, 'ه');
+      const map = [
+        { gov: 'البحيرة', keys: ['البحيره', 'بحيره', 'ادكو', 'رشيد', 'دمنهور', 'كفر الدوار'] },
+        { gov: 'الفيوم', keys: ['الفيوم', 'طاميه', 'سنورس'] },
+        { gov: 'دمياط', keys: ['دمياط', 'راس البر', 'فارسكور'] },
+        { gov: 'الجيزة', keys: ['الجيزه', 'جيزه', 'اكتوبر', 'المنيب', 'بولاق الدكرور', 'عمرانيه', 'العمرانيه', 'الطوابق', 'فيصل', 'الهرم', 'الشيخ زايد', 'امبابه'] },
+        { gov: 'القاهرة', keys: ['القاهره', 'قاهره', 'المقطم', 'التجمع', 'القطميه', 'القطاميه', 'مدينه بدر', 'بدر', 'الثوره', 'مدينه نصر', 'المعادي', 'حلوان', 'شبرا', 'مصر الجديده'] },
+        { gov: 'الإسكندرية', keys: ['الاسكندريه', 'اسكندريه', 'ابو تلات', 'كرموز', 'محرم بك', 'سموحه', 'سيدي بشر', 'العجمي', 'المنتزه'] },
+        { gov: 'القليوبية', keys: ['القليوبيه', 'قليوب', 'بنها', 'شبرا الخيمه', 'الخانكه'] },
+        { gov: 'الغربية', keys: ['الغربيه', 'المحله', 'طنطا', 'كفر الزيات', 'زفتي'] },
+        { gov: 'الدقهلية', keys: ['الدقهليه', 'دقهليه', 'ميت غمر', 'المنصوره', 'طلخا'] },
+        { gov: 'الشرقية', keys: ['الشرقيه', 'الزقازيق', 'العاشر من رمضان', 'بلبيس'] },
+        { gov: 'المنوفية', keys: ['المنوفيه', 'شبين الكوم', 'منوف', 'السادات', 'فيشا'] },
+        { gov: 'كفر الشيخ', keys: ['كفر الشيخ', 'قلين', 'دسوق', 'بلطيم'] },
+        { gov: 'السويس', keys: ['السويس'] },
+        { gov: 'الإسماعيلية', keys: ['الاسماعيليه'] },
+        { gov: 'بورسعيد', keys: ['بورسعيد'] },
+        { gov: 'المنيا', keys: ['المنيا', 'ملوي'] },
+        { gov: 'سوهاج', keys: ['سوهاج', 'جرجا', 'طهطا'] },
+        { gov: 'أسيوط', keys: ['اسيوط'] },
+        { gov: 'بني سويف', keys: ['بني سويف'] },
+        { gov: 'قنا', keys: ['قنا', 'نجع حمادي'] },
+        { gov: 'الأقصر', keys: ['الاقصر'] },
+        { gov: 'أسوان', keys: ['اسوان'] }
+      ];
+      for (const entry of map) {
+        if (entry.keys.some(k => t.includes(k))) return entry.gov;
+      }
+      return 'القاهرة';
+    }
+
+    function extractColorFromLine(line) {
+      if (/ابيض|أبيض/i.test(line)) return 'أبيض';
+      if (/اسود|أسود/i.test(line)) return 'أسود';
+      return 'أسود';
+    }
+
+    function buildCleanProductTitle(rawLine) {
+      let cleaned = rawLine
+        .replace(/[*_~`🌟•#]/g, ' ')
+        .replace(/^\d+\s*(?:قطعه|قطعة|عدد)?\s*/i, '')
+        .replace(/\b(?:اسود|أسود|ابيض|أبيض)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned;
+    }
+
+    function parseSingleOrderText(rawText) {
+      const text = toWesternDigits(rawText).trim();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return null;
+
+      const phoneMatches = text.match(/(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})/g) || [];
+      const phones = [...new Set(phoneMatches.map(p => normalizePhone(p)).filter(p => p.length >= 8))];
+      const phone1 = phones[0] || '';
+      const phone2 = phones[1] || '';
+
+      let cod = 0;
+      const totalMatch = text.match(/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*(\d+)/i);
+      if (totalMatch) {
+        cod = Number(totalMatch[1]);
+      } else {
+        const inlinePriceMatch = text.match(/(\d{3,4})\s*ج(?:\s|نيه|نية|$)/i);
+        if (inlinePriceMatch) cod = Number(inlinePriceMatch[1]);
+        else {
+          const lastNumLine = [...lines].reverse().find(l => /^\d{3,4}$/.test(l));
+          if (lastNumLine) cod = Number(lastNumLine);
+        }
+      }
+
+      const isFreeShipping = /الشحن\s*مجانا|شحن\s*مجاني/i.test(text);
+      const shipping = isFreeShipping ? 0 : 80;
+      const estimatedNet = cod > 0 ? Math.max(0, cod - shipping) : 0;
+
+      const items = [];
+      const newlyAddedProducts = [];
+      const productKeywordRegex = /منشر|سمارت|زكي|ذكي|حامل|رف|ترولي|استاند|ستاند|جزامه|جزامة|شماعه|شماعة|ترابيزه|ترابيزة|ميكروويف|فرن|اير\s*فراير|دفايه|دفاية/i;
+      const priceOrShippingOnlyLineRegex = /^(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+|^\d{3,4}\s*ج(?:\s|نيه|نية|.*|$)|^(?:بالشحن|والحبال|ومسامير\s*التثبيت|حبال\s*ومسامير)/i;
+
+      lines.slice(1).forEach(line => {
+        if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
+        if (priceOrShippingOnlyLineRegex.test(line)) return;
+
+        const hooksMatch = line.match(/(\d+)\s*(?:هوكات|هوك)/i);
+        if (hooksMatch && !productKeywordRegex.test(line)) {
+          items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
+          return;
+        }
+
+        const dimMatch = line.match(/(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i);
+        if (dimMatch) {
+          const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*(?:حامل|قطعه|قطعة)?/i);
+          const qty = qtyPrefix ? Number(qtyPrefix[1]) : 1;
+          const dimClean = dimMatch[0].replace(/\s+/g, '').replace(/[xX*]/g, '×');
+          const isHollow = /مفرغ/i.test(line);
+          let sku = 'HLD-4060-S';
+          if (dimClean.includes('45×65')) sku = isHollow ? 'HLD-4565-H' : 'HLD-4565-S';
+          else if (dimClean.includes('40×60')) sku = isHollow ? 'HLD-4060-H' : 'HLD-4060-S';
+          else if (dimClean.includes('35×35')) sku = 'HLD-3535-S';
+          items.push({ sku, qty, color: extractColorFromLine(line) });
+          if (hooksMatch) items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
+          return;
+        }
+
+        if (productKeywordRegex.test(line)) {
+          const isDryingRack = /منشر/i.test(line);
+          const hasDama = /دعامه|دعامة/i.test(line);
+          const isSmartFolding = /ذكي|الذكي|زكي|الزكي|سمارت/i.test(line);
+          const color = extractColorFromLine(line);
+          const qtyPrefix = line.match(/^[*•\-\s#]*(\d+)\s*/);
+          const qty = qtyPrefix ? Math.max(1, Number(qtyPrefix[1])) : 1;
+
+          if (isSmartFolding) {
+            items.push({ sku: 'DRY-SMT', qty, color });
+            return;
+          }
+
+          if (isDryingRack && !hasDama) {
+            const hasWhite = /ابيض|أبيض/i.test(line);
+            const hasBlack = /اسود|أسود/i.test(line);
+            if (hasWhite && hasBlack) {
+              items.push({ sku: 'DRY-FLD', qty: 1, color: 'أبيض' });
+              items.push({ sku: 'DRY-FLD', qty: 1, color: 'أسود' });
+            } else {
+              items.push({ sku: 'DRY-FLD', qty, color });
+            }
+            return;
+          }
+
+          const cleanProdName = buildCleanProductTitle(line);
+          if (cleanProdName) {
+            const matchedExisting = products.find(p => normalizeArabicText(p.name) === normalizeArabicText(cleanProdName));
+            if (matchedExisting) {
+              items.push({ sku: matchedExisting.sku, qty, color });
+            } else {
+              const unitEst = qty > 0 ? Math.round(estimatedNet / qty) : estimatedNet;
+              const { product, created } = ensureProductInCatalog(cleanProdName, unitEst);
+              items.push({ sku: product.sku, qty, color });
+              if (created) newlyAddedProducts.push(product.name);
+            }
+          }
+        }
+      });
+
+      if (items.length === 0) {
+        items.push({ sku: 'DRY-FLD', qty: 1, color: 'أبيض' });
+      }
+
+      const name = lines[0]
+        .replace(/^#+\s*/, '')
+        .replace(/^اسم\s*[:\-]?\s*/i, '')
+        .trim();
+
+      const addressParts = [];
+      const notesParts = [];
+      lines.slice(1).forEach(line => {
+        if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
+        if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
+        if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
+
+        if (productKeywordRegex.test(line)) {
+          if (/بالحبال|مسامير|التركيب/i.test(line)) {
+            notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
+          }
+          return;
+        }
+
+        if (/مسامير|حبال|هوكات|هوك|التركيب|التوصيل|الشحن\s*مجانا|فودافون|التواصل|بالشحن|🌟/i.test(line)) {
+          notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
+        } else {
+          addressParts.push(line.replace(/[*_~`]/g, '').trim());
+        }
+      });
+
+      const address = addressParts.join(' - ') || 'يُستكمل العنوان';
+      const gov = detectGovernorate(address + ' ' + text);
+      if (!cod) {
+        const netCalc = items.reduce((acc, it) => {
+          const p = products.find(pr => pr.sku === it.sku);
+          return acc + (p ? p.price * it.qty : 0);
+        }, 0);
+        cod = netCalc + shipping;
+      }
+
+      return {
+        name,
+        phone1,
+        phone2,
+        gov,
+        address,
+        items,
+        notes: notesParts.join(' - '),
+        cod,
+        shipping,
+        net: Math.max(0, cod - shipping),
+        status: 'قيد التصنيع',
+        newlyAddedProducts
+      };
+    }
+
+    function getSmartPasteInputEl() {
+      return document.getElementById('smart-paste-box') || document.querySelector('textarea');
+    }
+
+    async function handleSmartAutoFill(showAlertIfEmpty = true) {
+      try {
+        const pasteEl = getSmartPasteInputEl();
+        const raw = (pasteEl && typeof pasteEl.value === 'string' ? pasteEl.value : '').trim();
+        if (!raw) {
+          if (showAlertIfEmpty) showToast('الصق نص الأوردر في المربع أولاً', 'warning');
+          return;
+        }
+
+        const chunks = raw.split('#').map(c => c.trim()).filter(Boolean);
+        if (chunks.length > 1) {
+          let added = 0;
+          const allNewProducts = [];
+          chunks.forEach(chunk => {
+            const parsed = parseSingleOrderText(chunk);
+            if (parsed && parsed.name) {
+              const { newlyAddedProducts, ...orderData } = parsed;
+              if (newlyAddedProducts && newlyAddedProducts.length) {
+                allNewProducts.push(...newlyAddedProducts);
+              }
+              orders.unshift({
+                id: generateNextOrderId(),
+                ...orderData,
+                createdAt: new Date().toISOString().slice(0, 10)
+              });
+              added++;
+            }
+          });
+          if (pasteEl) pasteEl.value = '';
+          await persistData(true);
+          if (allNewProducts.length > 0) {
+            showToast(`تم إضافة ${added} أوردرات + تسجيل منتج جديد تلقائياً: ${[...new Set(allNewProducts)].join(' ، ')} ✨`, 'success');
+          } else {
+            showToast(`تم استخراج وإضافة ${added} أوردرات دفعة واحدة بنجاح! 🎉`, 'success');
+          }
+          return;
+        }
+
+        const parsed = parseSingleOrderText(chunks[0]);
+        if (!parsed) return;
+
+        if (parsed.newlyAddedProducts && parsed.newlyAddedProducts.length > 0) {
+          saveLocalOnly();
+          renderCatalogView();
+          updateKPIsAndBadges();
+          showToast(`تمت إضافة منتج جديد للدليل تلقائياً: ${parsed.newlyAddedProducts.join(' ، ')} ✨`, 'info');
+        }
+
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val !== undefined && val !== null ? val : '';
+        };
+
+        setVal('cust-name', parsed.name);
+        setVal('cust-phone1', parsed.phone1);
+        setVal('cust-phone2', parsed.phone2);
+        const govEl = document.getElementById('cust-gov');
+        if (govEl && parsed.gov) {
+          const hasOpt = Array.from(govEl.options).some(opt => opt.value === parsed.gov);
+          if (!hasOpt) {
+            const opt = document.createElement('option');
+            opt.value = parsed.gov;
+            opt.textContent = parsed.gov;
+            govEl.appendChild(opt);
+          }
+          govEl.value = parsed.gov;
+        }
+        setVal('cust-address', parsed.address);
+        setVal('order-cod', parsed.cod);
+        setVal('order-shipping', parsed.shipping);
+        setVal('order-net', parsed.net);
+        setVal('order-notes', parsed.notes);
+
+        const container = document.getElementById('order-items-container');
+        if (container) {
+          container.innerHTML = '';
+          parsed.items.forEach(it => addOrderItemRow(it.sku, it.qty, it.color));
+        }
+
+        ['cust-name', 'cust-phone1', 'cust-gov', 'cust-address', 'order-cod', 'order-net'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.remove('flash-autofill');
+            void el.offsetWidth;
+            el.classList.add('flash-autofill');
+          }
+        });
+
+        checkLiveDuplicatePhone();
+        showToast('تم تفريغ بيانات الأوردر بنجاح! راجعها واضغط حفظ ✓', 'success');
+      } catch (err) {
+        console.error('Auto-fill error:', err);
+        showToast('حدث خطأ أثناء تفريغ البيانات: ' + (err && err.message ? err.message : ''), 'error');
+      }
+    }
+
+    function generateNextOrderId() {
+      let maxNum = 1000;
+      orders.forEach(o => {
+        const m = String(o.id).match(/(\d+)/);
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      });
+      return `ORD-${maxNum + 1}`;
+    }
+
+    async function saveOrder(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-order-id').value;
+      const itemRows = document.querySelectorAll('#order-items-container .order-item-row');
+      const items = [];
+      itemRows.forEach(r => {
+        items.push({
+          sku: r.querySelector('.item-sku').value,
+          color: normalizeColorChoice(r.querySelector('.item-color').value),
+          qty: Math.max(1, Number(r.querySelector('.item-qty').value) || 1)
+        });
+      });
+
+      const cod = Number(document.getElementById('order-cod').value) || 0;
+      const shipping = Number(document.getElementById('order-shipping').value) || 0;
+      const net = Number(document.getElementById('order-net').value) || 0;
+
+      const orderObj = {
+        id: editId || generateNextOrderId(),
+        name: document.getElementById('cust-name').value.trim(),
+        phone1: normalizePhone(document.getElementById('cust-phone1').value),
+        phone2: normalizePhone(document.getElementById('cust-phone2').value),
+        gov: document.getElementById('cust-gov').value,
+        address: document.getElementById('cust-address').value.trim(),
+        items,
+        notes: document.getElementById('order-notes').value.trim(),
+        cod,
+        shipping,
+        net,
+        status: document.getElementById('order-status').value,
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+
+      if (editId) {
+        const idx = orders.findIndex(o => o.id === editId);
+        if (idx !== -1) orders[idx] = { ...orders[idx], ...orderObj };
+        showToast(`تم تحديث الأوردر ${editId} بنجاح`, 'success');
+      } else {
+        orders.unshift(orderObj);
+        showToast(`تم تسجيل الأوردر ${orderObj.id} بنجاح`, 'success');
+      }
+
+      resetOrderForm();
+      await persistData(true);
+    }
+
+    function editOrder(id) {
+      const o = orders.find(ord => ord.id === id);
+      if (!o) return;
+      switchTab('orders');
+      document.getElementById('edit-order-id').value = o.id;
+      document.getElementById('form-title').innerHTML = `<span class="w-2.5 h-6 rounded-full bg-amber-500"></span><span>تعديل الأوردر ${o.id}</span>`;
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('save-order-btn').textContent = '💾 حفظ التعديلات';
+
+      document.getElementById('cust-name').value = o.name;
+      document.getElementById('cust-phone1').value = o.phone1;
+      document.getElementById('cust-phone2').value = o.phone2 || '';
+      document.getElementById('cust-gov').value = o.gov;
+      document.getElementById('order-status').value = o.status;
+      document.getElementById('cust-address').value = o.address;
+      document.getElementById('order-cod').value = o.cod;
+      document.getElementById('order-shipping').value = o.shipping;
+      document.getElementById('order-net').value = o.net;
+      document.getElementById('order-notes').value = o.notes || '';
+
+      const container = document.getElementById('order-items-container');
+      container.innerHTML = '';
+      (o.items || []).forEach(it => addOrderItemRow(it.sku, it.qty, it.color));
+      checkLiveDuplicatePhone();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetOrderForm() {
+      document.getElementById('order-form').reset();
+      document.getElementById('edit-order-id').value = '';
+      document.getElementById('smart-paste-box').value = '';
+      document.getElementById('order-shipping').value = 80;
+      document.getElementById('form-title').innerHTML = `<span class="w-2.5 h-6 rounded-full bg-indigo-600"></span><span>تسجيل أوردر جديد</span>`;
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+      document.getElementById('save-order-btn').textContent = '✓ حفظ الأوردر في السيستم';
+      document.getElementById('live-duplicate-warning').classList.add('hidden');
+      const container = document.getElementById('order-items-container');
+      container.innerHTML = '';
+      addOrderItemRow();
+      recalcPriceFromItems();
+    }
+
+    async function deleteOrder(id) {
+      orders = orders.filter(o => o.id !== id);
+      selectedOrderIds.delete(id);
+      await persistData(true);
+      showToast(`تم حذف الأوردر ${id}`, 'info');
+    }
+
+    async function updateSingleOrderStatus(id, newStatus) {
+      const o = orders.find(ord => ord.id === id);
+      if (o) {
+        o.status = newStatus;
+        await persistData(true);
+        showToast(`تم تغيير حالة ${id} إلى "${newStatus}"`, 'success');
+      }
+    }
+
+    async function markAllInProdAsReady() {
+      let count = 0;
+      orders.forEach(o => {
+        if (o.status === 'قيد التصنيع') {
+          o.status = 'جاهز للشحن';
+          count++;
+        }
+      });
+      if (count === 0) {
+        showToast('لا توجد أوردرات بحالة "قيد التصنيع" حالياً', 'info');
+        return;
+      }
+      await persistData(true);
+      showToast(`تم تحويل ${count} أوردر إلى "جاهز للشحن" 📦`, 'success');
+    }
+
+    async function restoreDefault14Orders() {
+      orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      selectedOrderIds.clear();
+      await persistData(true);
+      showToast('تمت استعادة الـ 22 أوردر والمنتجات الافتراضية بنجاح 🔄', 'success');
+    }
+
+    // ==================== ORDERS TABLE RENDERING ====================
+    function setOrderFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.id === `filter-${filter}`) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white';
+        } else if (btn.id === 'filter-duplicates') {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderOrdersTable();
+    }
+
+    function toggleSelectOrder(id, checked) {
+      if (checked) selectedOrderIds.add(id);
+      else selectedOrderIds.delete(id);
+      updateBulkBar();
+    }
+
+    function toggleSelectAll(masterCheckbox) {
+      document.querySelectorAll('.row-checkbox').forEach(cb => {
+        cb.checked = masterCheckbox.checked;
+        if (masterCheckbox.checked) selectedOrderIds.add(cb.value);
+        else selectedOrderIds.delete(cb.value);
+      });
+      updateBulkBar();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-bar');
+      document.getElementById('selected-count').textContent = selectedOrderIds.size;
+      if (selectedOrderIds.size > 0) bar.classList.remove('hidden');
+      else bar.classList.add('hidden');
+    }
+
+    async function bulkUpdateStatus(status) {
+      orders.forEach(o => {
+        if (selectedOrderIds.has(o.id)) o.status = status;
+      });
+      selectedOrderIds.clear();
+      await persistData(true);
+      showToast(`تم تحديث حالة الأوردرات المحددة إلى "${status}"`, 'success');
+    }
+
+    async function bulkDeleteOrders() {
+      orders = orders.filter(o => !selectedOrderIds.has(o.id));
+      selectedOrderIds.clear();
+      await persistData(true);
+      showToast('تم حذف الأوردرات المحددة', 'info');
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'قيد التصنيع') return 'bg-amber-100 text-amber-900 border-amber-300';
+      if (status === 'جاهز للشحن') return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+      if (status === 'تم الشحن') return 'bg-indigo-100 text-indigo-900 border-indigo-300';
+      return 'bg-rose-100 text-rose-900 border-rose-300';
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById('orders-tbody');
+      const query = toWesternDigits(document.getElementById('search-orders').value).toLowerCase().trim();
+      const phoneMap = getDuplicatePhoneMap();
+
+      let dupOrdersCount = 0;
+      orders.forEach(o => {
+        if (getOrderDuplicatePeers(o, phoneMap).length > 0) dupOrdersCount++;
+      });
+      document.getElementById('duplicate-orders-badge').textContent = dupOrdersCount;
+
+      const filtered = orders.filter(o => {
+        const peers = getOrderDuplicatePeers(o, phoneMap);
+        if (currentFilter === 'duplicates' && peers.length === 0) return false;
+        if (currentFilter !== 'all' && currentFilter !== 'duplicates' && o.status !== currentFilter) return false;
+
+        if (!query) return true;
+        const itemsText = (o.items || []).map(it => {
+          const p = products.find(pr => pr.sku === it.sku);
+          return p ? p.name : it.sku;
+        }).join(' ');
+        const haystack = `${o.id} ${o.name} ${o.phone1} ${o.phone2} ${o.gov} ${o.address} ${itemsText} ${o.notes} ${o.cod} ${o.net}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      document.getElementById('filtered-count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">لا توجد أوردرات مطابقة للبحث أو الفلتر الحالي</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => {
+        const peers = getOrderDuplicatePeers(o, phoneMap);
+        const isDup = peers.length > 0;
+        const itemsHtml = (o.items || []).map(it => {
+          const prod = products.find(p => p.sku === it.sku);
+          const title = prod ? prod.name : it.sku;
+          return `<div class="font-bold text-slate-800">• ${it.qty} × ${title} <span class="text-slate-500 font-normal">(${it.color})</span></div>`;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition ${isDup ? 'bg-rose-50/40' : ''}">
+            <td class="p-2.5 text-center align-top">
+              <input type="checkbox" value="${o.id}" ${selectedOrderIds.has(o.id) ? 'checked' : ''} onchange="toggleSelectOrder('${o.id}', this.checked)" class="row-checkbox rounded border-slate-300 mt-1" />
+            </td>
+            <td class="p-2.5 align-top space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-200 text-slate-800">${o.id}</span>
+                <span class="font-extrabold text-slate-900">${o.name}</span>
+                ${isDup ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">⚠️ رقم مكرر</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-600 font-mono" dir="ltr" style="text-align:right">
+                📞 ${o.phone1} ${o.phone2 ? ` / ${o.phone2}` : ''}
+              </div>
+              ${isDup ? `
+                <div>
+                  <button type="button" onclick="filterByPhone('${o.phone1}')" class="text-[11px] font-extrabold text-rose-700 bg-rose-100 hover:bg-rose-200 border border-rose-300 px-2 py-0.5 rounded-lg transition">
+                    ⚠️ مسجل مسبقاً في: ${peers.join(' , ')}
+                  </button>
+                </div>
+              ` : ''}
+              <div class="text-[11px] text-slate-500">
+                <strong class="text-indigo-700">${o.gov}:</strong> ${o.address}
+              </div>
+            </td>
+            <td class="p-2.5 align-top text-xs space-y-1">
+              ${itemsHtml}
+              ${o.notes ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 inline-block">📝 ${o.notes}</div>` : ''}
+            </td>
+            <td class="p-2.5 align-top text-xs whitespace-nowrap space-y-0.5">
+              <div class="font-black text-slate-900">${formatCurrency(o.cod)} ج.م</div>
+              <div class="text-[11px] text-emerald-700 font-bold">صافي: ${formatCurrency(o.net)} ج.م</div>
+              <div class="text-[10px] text-slate-400">شحن: ${formatCurrency(o.shipping)} ج.م</div>
+            </td>
+            <td class="p-2.5 align-top">
+              <select onchange="updateSingleOrderStatus('${o.id}', this.value)" class="rounded-lg border px-2 py-1 text-xs font-extrabold outline-none ${getStatusBadgeClass(o.status)}">
+                <option value="قيد التصنيع" ${o.status === 'قيد التصنيع' ? 'selected' : ''}>🔨 قيد التصنيع</option>
+                <option value="جاهز للشحن" ${o.status === 'جاهز للشحن' ? 'selected' : ''}>📦 جاهز للشحن</option>
+                <option value="تم الشحن" ${o.status === 'تم الشحن' ? 'selected' : ''}>🚚 تم الشحن</option>
+                <option value="مرتجع" ${o.status === 'مرتجع' ? 'selected' : ''}>↩️ مرتجع</option>
+              </select>
+            </td>
+            <td class="p-2.5 align-top text-center whitespace-nowrap">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="editOrder('${o.id}')" title="تعديل" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">تعديل</button>
+                <button onclick="deleteOrder('${o.id}')" title="حذف" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">حذف</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== PRODUCTION & BOM AGGREGATION ====================
+    function renderProductionView() {
+      const inProdOrders = orders.filter(o => o.status === 'قيد التصنيع');
+      const itemsAgg = {};
+      const materialsAgg = {};
+      let totalPieces = 0;
+
+      inProdOrders.forEach(o => {
+        (o.items || []).forEach(it => {
+          const prod = products.find(p => p.sku === it.sku) || { sku: it.sku, name: it.sku, materials: [] };
+          const key = `${it.sku}__${it.color}`;
+          if (!itemsAgg[key]) {
+            itemsAgg[key] = { sku: it.sku, name: prod.name, color: it.color, qty: 0, orderIds: [] };
+          }
+          itemsAgg[key].qty += Number(it.qty) || 1;
+          itemsAgg[key].orderIds.push(o.id);
+          totalPieces += Number(it.qty) || 1;
+
+          (prod.materials || []).forEach(mat => {
+            const mKey = `${mat.name}__${mat.unit}`;
+            if (!materialsAgg[mKey]) {
+              materialsAgg[mKey] = { name: mat.name, qty: 0, unit: mat.unit };
+            }
+            materialsAgg[mKey].qty += (Number(mat.qty) || 1) * (Number(it.qty) || 1);
+          });
+        });
+      });
+
+      document.getElementById('prod-total-units-badge').textContent = `${totalPieces} قطعة`;
+      document.getElementById('print-date-line').textContent = `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} — عدد الأوردرات: ${inProdOrders.length}`;
+
+      const itemsTbody = document.getElementById('production-items-tbody');
+      const itemRows = Object.values(itemsAgg);
+      if (itemRows.length === 0) {
+        itemsTbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لا توجد أوردرات قيد التصنيع حالياً</td></tr>`;
+      } else {
+        itemsTbody.innerHTML = itemRows.map(r => `
+          <tr>
+            <td class="p-2.5 font-extrabold text-slate-900">${r.name}</td>
+            <td class="p-2.5 text-slate-700">${r.color}</td>
+            <td class="p-2.5 text-center"><span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-black">${r.qty}</span></td>
+            <td class="p-2.5 text-xs font-mono text-slate-500">${[...new Set(r.orderIds)].join(', ')}</td>
+          </tr>
+        `).join('');
+      }
+
+      const matTbody = document.getElementById('production-materials-tbody');
+      const matRows = Object.values(materialsAgg);
+      if (matRows.length === 0) {
+        matTbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 font-bold">لا توجد خامات مطلوبة</td></tr>`;
+      } else {
+        matTbody.innerHTML = matRows.map(m => `
+          <tr>
+            <td class="p-2.5 font-bold text-slate-800">${m.name}</td>
+            <td class="p-2.5 text-center font-black text-indigo-700">${m.qty}</td>
+            <td class="p-2.5 text-slate-500 text-xs">${m.unit}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // ==================== SHIPPING EXPORT ====================
+    function getShippingOrdersList() {
+      const scope = document.getElementById('shipping-scope-select').value;
+      if (scope === 'ready') return orders.filter(o => o.status === 'جاهز للشحن');
+      return orders.filter(o => o.status !== 'مرتجع' && o.status !== 'تم الشحن');
+    }
+
+    function getOrderTotalPieces(order) {
+      const sum = (order.items || []).reduce((acc, it) => acc + (Number(it.qty) || 1), 0);
+      return Math.max(1, sum);
+    }
+
+    function mapGovToMylerzCity(gov) {
+      return MYLERZ_CITY_MAP[gov] || 'Cairo';
+    }
+
+    function mapOrderToCourierRow(order, courier) {
+      const desc = (order.items || []).map(it => {
+        const p = products.find(pr => pr.sku === it.sku);
+        return `${it.qty} × ${p ? p.name : it.sku} (${it.color})`;
+      }).join(' + ');
+
+      if (courier === 'mylerz') {
+        const isPrepaid = /فودافون\s*كاش|مدفوع/i.test(order.notes || '');
+        const qty = getOrderTotalPieces(order);
+        const codVal = isPrepaid ? 0 : Number(order.cod || 0);
+        const row = {
+          'Package_Serial': '',
+          'Description': desc,
+          'Total_Weight': MYLERZ_FIXED_WEIGHT_KG,
+          'Service': 'Next Day',
+          'Service_Type': 'Door-to-Door',
+          'Service_Category': 'Delivery',
+          'Payment_Type': isPrepaid ? 'Pre-Paid' : 'Cash-on-Delivery',
+          'COD_Value': codVal,
+          'Quantity': qty,
+          'Weight': MYLERZ_FIXED_WEIGHT_KG,
+          'Dimensions': '',
+          'Item_Category': 'Furniture',
+          'Item_Special_Notes': order.notes || '',
+          'Customer_Code': '',
+          'Customer_Name': order.name,
+          'Mobile_No': order.phone1,
+          'Mobile_No2': order.phone2 || '',
+          'Company_Name': '',
+          'Building_No': '',
+          'Street': order.address,
+          'Floor_No': '',
+          'Apartment_No': '',
+          'City': mapGovToMylerzCity(order.gov),
+          'Neighborhood': '',
+          'District': '',
+          'Address_Category': 'Home',
+          'Package_Ref. Number': order.id,
+          'Package_Ref. Number2': '',
+          'Piece_Ref. Number': '',
+          'Fulfillment': '',
+          'Allow_To_Open_Package': '',
+          'Value_Of_Goods': codVal,
+          'Service_Sub_Category': '',
+          'ApplyVerification': '',
+          'Verification_Type': '',
+          'OTP': '',
+          'National_Id': '',
+          'Is_Exchange_Package': '',
+          'CheckAmountExchange': '',
+          'SubMerchantCode': ''
+        };
+        const orderedRow = {};
+        MYLERZ_TEMPLATE_COLUMNS.forEach(col => {
+          orderedRow[col] = row[col] !== undefined ? row[col] : '';
+        });
+        return orderedRow;
+      }
+      if (courier === 'bosta') {
+        return {
+          'Full Name': order.name,
+          'Phone': order.phone1,
+          'Second Phone': order.phone2 || '',
+          'City': order.gov,
+          'Address': order.address,
+          'COD Amount': order.cod,
+          'Description': desc + (order.notes ? ` - ${order.notes}` : ''),
+          'Order Reference': order.id,
+          'Allow Open Package': 'Yes'
+        };
+      }
+      if (courier === 'flexship') {
+        return {
+          'Receiver Name': order.name,
+          'Mobile 1': order.phone1,
+          'Mobile 2': order.phone2 || '',
+          'Governorate': order.gov,
+          'Street Address': order.address,
+          'COD': order.cod,
+          'Content': desc + (order.notes ? ` - ${order.notes}` : ''),
+          'Reference': order.id
+        };
+      }
+      if (courier === 'aramex') {
+        return {
+          'Consignee Name': order.name,
+          'Consignee Phone': order.phone1,
+          'Consignee Cell': order.phone2 || '',
+          'Destination City': order.gov,
+          'Consignee Address': order.address,
+          'COD Amount': order.cod,
+          'Goods Description': desc + (order.notes ? ` - ${order.notes}` : ''),
+          'Shipper Reference': order.id
+        };
+      }
+      return {
+        'رقم الأوردر': order.id,
+        'اسم العميل': order.name,
+        'موبايل 1': order.phone1,
+        'موبايل 2': order.phone2 || '',
+        'المحافظة': order.gov,
+        'العنوان': order.address,
+        'محتوى الشحنة': desc + (order.notes ? ` - ${order.notes}` : ''),
+        'إجمالي التحصيل': order.cod
+      };
+    }
+
+    function renderShippingPreview() {
+      const courier = document.getElementById('courier-select').value;
+      const list = getShippingOrdersList();
+      const phoneMap = getDuplicatePhoneMap();
+      document.getElementById('shipping-rows-count').textContent = list.length;
+
+      const thead = document.getElementById('shipping-thead');
+      const tbody = document.getElementById('shipping-tbody');
+
+      if (list.length === 0) {
+        thead.innerHTML = '';
+        tbody.innerHTML = `<tr><td class="p-8 text-center text-slate-400 font-bold">لا توجد أوردرات جاهزة للشحن حالياً. حوّل الأوردرات من تبويب الأوردرات أو اختر "كل الأوردرات النشطة" للمعاينة.</td></tr>`;
+        return;
+      }
+
+      const mappedRows = list.map(o => ({ raw: o, row: mapOrderToCourierRow(o, courier) }));
+      const headers = courier === 'mylerz' ? MYLERZ_TEMPLATE_COLUMNS : Object.keys(mappedRows[0].row);
+
+      thead.innerHTML = `<tr><th class="p-2.5">تنبيه</th>${headers.map(h => `<th class="p-2.5 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+      tbody.innerHTML = mappedRows.map(({ raw, row }) => {
+        const peers = getOrderDuplicatePeers(raw, phoneMap);
+        return `
+          <tr class="hover:bg-slate-50 ${peers.length ? 'bg-rose-50/50' : ''}">
+            <td class="p-2.5 whitespace-nowrap">
+              ${peers.length ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ مكرر (${peers.join(',')})</span>` : `<span class="text-emerald-600 font-bold">✓</span>`}
+            </td>
+            ${headers.map(h => `<td class="p-2.5 whitespace-nowrap">${row[h]}</td>`).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportShippingSheet(format) {
+      const courier = document.getElementById('courier-select').value;
+      const list = getShippingOrdersList();
+      if (list.length === 0) {
+        showToast('لا توجد شحنات لتصديرها في النطاق المحدد', 'warning');
+        return;
+      }
+      const rows = list.map(o => mapOrderToCourierRow(o, courier));
+      const headers = courier === 'mylerz' ? MYLERZ_TEMPLATE_COLUMNS : Object.keys(rows[0]);
+      const fileName = `MR_Factory_${courier.toUpperCase()}_${new Date().toISOString().slice(0, 10)}`;
+
+      if (format === 'csv') {
+        const csvLines = [
+          headers.join(','),
+          ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${fileName}.csv`;
+        a.click();
+        showToast(`تم تحميل ملف ${fileName}.csv بنجاح`, 'success');
+        return;
+      }
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        XLSX.writeFile(wb, `${fileName}.xlsx`);
+        showToast(`تم تحميل ملف Excel (${fileName}.xlsx) بنجاح 📥`, 'success');
+      } else {
+        const tableHtml = `<html dir="rtl"><meta charset="UTF-8"><body><table border="1"><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${headers.map(h => `<td>${r[h] ?? ''}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
+        const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${fileName}.xls`;
+        a.click();
+        showToast(`تم تحميل ملف Excel (${fileName}.xls) بنجاح 📥`, 'success');
+      }
+    }
+
+    async function markReadyAsShipped() {
+      let count = 0;
+      orders.forEach(o => {
+        if (o.status === 'جاهز للشحن') {
+          o.status = 'تم الشحن';
+          count++;
+        }
+      });
+      if (count === 0) {
+        showToast('لا توجد أوردرات بحالة "جاهز للشحن" لترحيلها', 'info');
+        return;
+      }
+      await persistData(true);
+      showToast(`تم ترحيل ${count} شحنة إلى "تم الشحن" 🚚`, 'success');
+    }
+
+    // ==================== CATALOG & BOM MANAGEMENT ====================
+    async function saveProduct(e) {
+      e.preventDefault();
+      const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
+      const name = document.getElementById('prod-name').value.trim();
+      const price = Number(document.getElementById('prod-price').value) || 0;
+      const matRaw = document.getElementById('prod-materials').value.split('+').map(s => s.trim()).filter(Boolean);
+      const materials = matRaw.map(m => ({ name: m, qty: 1, unit: 'وحدة' }));
+
+      const idx = products.findIndex(p => p.sku === sku);
+      if (idx !== -1) products[idx] = { sku, name, price, materials };
+      else products.push({ sku, name, price, materials });
+
+      document.getElementById('product-form').reset();
+      await persistData(true);
+      showToast(`تم حفظ المنتج ${name} في دليل مصنع M.R`, 'success');
+    }
+
+    function renderCatalogView() {
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = products.map(p => `
+        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">${p.sku}</span>
+            <span class="font-black text-emerald-700 text-sm">${formatCurrency(p.price)} ج.م</span>
+          </div>
+          <div class="font-extrabold text-slate-900 text-sm">${p.name}</div>
+          <div class="text-xs text-slate-600 space-y-0.5 pt-1 border-t border-slate-200">
+            <div class="font-bold text-slate-700">مكونات الخامات للقطعة:</div>
+            ${(p.materials || []).map(m => `<div>• ${m.name} (${m.qty} ${m.unit})</div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== NAVIGATION & KPI UPDATES ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.id === `tab-btn-${tabName}`) {
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow';
+        } else {
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60';
+        }
+      });
+
+      if (tabName === 'production') renderProductionView();
+      if (tabName === 'shipping') renderShippingPreview();
+      if (tabName === 'catalog') renderCatalogView();
+    }
+
+    function updateKPIsAndBadges() {
+      const inProd = orders.filter(o => o.status === 'قيد التصنيع');
+      const readyShip = orders.filter(o => o.status === 'جاهز للشحن');
+      const totalCod = orders.reduce((s, o) => s + (Number(o.cod) || 0), 0);
+      const totalShip = orders.reduce((s, o) => s + (Number(o.shipping) || 0), 0);
+      const totalNet = orders.reduce((s, o) => s + (Number(o.net) || 0), 0);
+      const totalPieces = orders.reduce((s, o) => {
+        return s + (o.items || []).reduce((acc, it) => it.sku !== 'HK-01' ? acc + (Number(it.qty) || 1) : acc, 0);
+      }, 0);
+
+      document.getElementById('kpi-total-orders').textContent = orders.length;
+      document.getElementById('kpi-total-pieces').textContent = `${totalPieces} قطعة أساسية`;
+      document.getElementById('kpi-in-prod').textContent = inProd.length;
+      document.getElementById('kpi-ready-ship').textContent = readyShip.length;
+      document.getElementById('kpi-total-cod').textContent = `${formatCurrency(totalCod)} ج.م`;
+      document.getElementById('kpi-total-shipping').textContent = `إجمالي الشحن: ${formatCurrency(totalShip)} ج.م`;
+      document.getElementById('kpi-total-net').textContent = `${formatCurrency(totalNet)} ج.م`;
+
+      document.getElementById('badge-orders-count').textContent = orders.length;
+      document.getElementById('badge-production-count').textContent = inProd.length;
+      document.getElementById('badge-shipping-count').textContent = readyShip.length;
+      document.getElementById('badge-catalog-count').textContent = products.length;
+    }
+
+    function refreshAllViews() {
+      updateKPIsAndBadges();
+      renderOrdersTable();
+      renderProductionView();
+      renderShippingPreview();
+      renderCatalogView();
+      updateBulkBar();
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialData();
+      populateGovernorates();
+      resetOrderForm();
+      refreshAllViews();
+      startRealtimeListeners();
+      const autoBtn = document.getElementById('autofill-now-btn');
+      if (autoBtn) {
+        autoBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          handleSmartAutoFill(true);
+        });
+      }
+    });
+  </script>
+</body>
+</html>
