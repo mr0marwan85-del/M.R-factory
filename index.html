@@ -3,2587 +3,984 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مصنع M.R — نظام إدارة الأوردرات والتصنيع والشحن</title>
-
-  <!-- Google Fonts: Cairo & Tajawal -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS for Excel/CSV Export -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Cairo', 'Tajawal', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>نظام إدارة مصنع M.R — الطلبات والتشغيل والشحن</title>
   <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-dark: #b45309;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
     body {
-      font-family: 'Cairo', 'Tajawal', sans-serif;
-      background-color: #f1f5f9;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .brand small {
+      color: var(--muted);
+      display: block;
+      font-size: 0.85rem;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.08rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
       color: #0f172a;
     }
-    .flash-autofill {
-      animation: flashHighlight 1.1s ease-out;
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      color: #fff;
     }
-    @keyframes flashHighlight {
-      0% { background-color: #dbeafe; border-color: #2563eb; }
-      100% { background-color: #ffffff; border-color: #cbd5e1; }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
     }
-    @media print {
-      body * { visibility: hidden; }
-      #printable-production-area, #printable-production-area * { visibility: visible; }
-      #printable-production-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: #ffffff !important;
-        padding: 16px !important;
-      }
-      .no-print { display: none !important; }
+
+    .btn-success {
+      background: var(--success);
+      color: #06281e;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: right;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--panel-2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-new {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
+
+    .badge-dup {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .badge-ok {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .stat-box .num {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Toast Notifications -->
-  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
-
-  <!-- Top Header -->
-  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center font-black text-lg tracking-wider shadow-md shrink-0">
-          M.R
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-xl font-black tracking-tight">مصنع M.R</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">إدارة الإنتاج والشحن</span>
-          </div>
-          <p class="text-xs text-slate-400 hidden sm:block">تنظيم الأوردرات، تجميع المطلوب للتصنيع، وتصدير شيتات شركات الشحن</p>
-        </div>
-      </div>
-
-      <!-- Cloud Sync & Backup Controls -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="cloud-status-btn" onclick="openCloudModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition">
-          <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-          <span id="cloud-status-text">☁️ المزامنة السحابية (محلي)</span>
-        </button>
-
-        <button onclick="exportBackupJSON()" title="تحميل نسخة احتياطية" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-          <span class="hidden md:inline">نسخة احتياطية</span>
-        </button>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">M.R</div>
+      <div>
+        <h1>نظام إدارة مصنع M.R — مملكتي</h1>
+        <small>إدارة الطلبات، تفريغ واتساب، أوامر التصنيع، وشيتات الشحن</small>
       </div>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="bg-slate-800/80 border-t border-slate-700/80">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1 py-1.5">
-        <button onclick="switchTab('orders')" id="tab-btn-orders" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-          <span>الأوردرات والمبيعات</span>
-          <span id="badge-orders-count" class="px-2 py-0.5 text-[11px] rounded-full bg-white/20">22</span>
-        </button>
-
-        <button onclick="switchTab('production')" id="tab-btn-production" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-          <span>المطلوب للتصنيع والخامات</span>
-          <span id="badge-production-count" class="px-2 py-0.5 text-[11px] rounded-full bg-amber-500/20 text-amber-300">22</span>
-        </button>
-
-        <button onclick="switchTab('shipping')" id="tab-btn-shipping" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-          <span>شيت شركة الشحن</span>
-          <span id="badge-shipping-count" class="px-2 py-0.5 text-[11px] rounded-full bg-emerald-500/20 text-emerald-300">0</span>
-        </button>
-
-        <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-          <span>دليل المنتجات والخامات</span>
-          <span id="badge-catalog-count" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-300">9</span>
-        </button>
-      </div>
-    </nav>
+    <div class="sync-status">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">وضع التخزين المحلي (جاهز لربط Firebase)</span>
+    </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-5">
-
-    <!-- Top KPIs -->
-    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 no-print">
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <div class="text-xs font-bold text-slate-500">إجمالي الأوردرات</div>
-        <div id="kpi-total-orders" class="text-2xl font-black text-slate-900 mt-1">22</div>
-        <div id="kpi-total-pieces" class="text-xs text-indigo-600 font-bold mt-0.5">25 قطعة أساسية</div>
+  <div class="container">
+    <div class="stats">
+      <div class="stat-box">
+        <div class="muted">إجمالي الطلبات</div>
+        <div class="num" id="statOrders">0</div>
       </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <div class="text-xs font-bold text-slate-500">قيد التصنيع حالياً</div>
-        <div id="kpi-in-prod" class="text-2xl font-black text-amber-600 mt-1">22</div>
-        <div class="text-xs text-slate-400 mt-0.5">أوردر بصالة الإنتاج</div>
+      <div class="stat-box">
+        <div class="muted">إجمالي المبيعات (ج)</div>
+        <div class="num" id="statRevenue">0</div>
       </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <div class="text-xs font-bold text-slate-500">جاهز للشحن</div>
-        <div id="kpi-ready-ship" class="text-2xl font-black text-emerald-600 mt-1">0</div>
-        <div class="text-xs text-slate-400 mt-0.5">بانتظار البوليصة</div>
+      <div class="stat-box">
+        <div class="muted">إجمالي قطع التشغيل</div>
+        <div class="num" id="statUnits">0</div>
       </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <div class="text-xs font-bold text-slate-500">إجمالي التحصيل (شامل الشحن)</div>
-        <div id="kpi-total-cod" class="text-xl sm:text-2xl font-black text-slate-900 mt-1">15,180 ج.م</div>
-        <div id="kpi-total-shipping" class="text-xs text-slate-500 mt-0.5">إجمالي الشحن: 1,575 ج.م</div>
-      </div>
-
-      <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
-        <div class="text-xs font-bold text-emerald-100">صافي المنتجات (بعد الشحن)</div>
-        <div id="kpi-total-net" class="text-xl sm:text-2xl font-black mt-1">13,605 ج.م</div>
-        <div class="text-xs text-emerald-100/90 mt-0.5">صافي قيمة التصنيع</div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 1: ORDERS & ENTRY ==================== -->
-    <section id="tab-orders" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- Order Form Column (5 cols) -->
-      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 id="form-title" class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <span class="w-2.5 h-6 rounded-full bg-indigo-600"></span>
-            <span>تسجيل أوردر جديد</span>
-          </h2>
-          <button type="button" id="cancel-edit-btn" onclick="resetOrderForm()" class="hidden text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">
-            إلغاء التعديل ✕
-          </button>
-        </div>
-
-        <!-- Smart Auto-Fill Box -->
-        <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="smart-paste-box" class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
-              <span>⚡ الملء التلقائي الفوري (أوردر أو مجموعة مفصولة بـ #)</span>
-            </label>
-            <button type="button" onclick="document.getElementById('smart-paste-box').value=''" class="text-[11px] text-indigo-600 hover:underline font-bold">مسح</button>
-          </div>
-          <textarea id="smart-paste-box" rows="3" onpaste="setTimeout(() => handleSmartAutoFill(false), 30)" placeholder="الصق رسالة العميل هنا وسيتم تفريغ البيانات وإضافة أي منتج جديد للدليل تلقائياً..." class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
-          <button type="button" onclick="handleSmartAutoFill(true)" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-            تفريغ البيانات الآن
-          </button>
-        </div>
-
-        <!-- Order Entry Form -->
-        <form id="order-form" onsubmit="saveOrder(event)" class="space-y-3.5">
-          <input type="hidden" id="edit-order-id" value="" />
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
-            <input type="text" id="cust-name" required placeholder="مثال: أ. ناديه السيد" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">رقم الموبايل الأساسي *</label>
-              <input type="tel" id="cust-phone1" required oninput="checkLiveDuplicatePhone()" placeholder="010xxxxxxxx" dir="ltr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-indigo-500 outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">رقم موبايل إضافي</label>
-              <input type="tel" id="cust-phone2" oninput="checkLiveDuplicatePhone()" placeholder="010xxxxxxxx" dir="ltr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-indigo-500 outline-none" />
-            </div>
-          </div>
-
-          <!-- Live Duplicate Phone Warning -->
-          <div id="live-duplicate-warning" class="hidden rounded-xl bg-rose-50 border border-rose-300 p-3 text-xs text-rose-800 space-y-1"></div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة *</label>
-              <select id="cust-gov" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">حالة الأوردر</label>
-              <select id="order-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
-                <option value="قيد التصنيع">🔨 قيد التصنيع</option>
-                <option value="جاهز للشحن">📦 جاهز للشحن</option>
-                <option value="تم الشحن">🚚 تم الشحن</option>
-                <option value="مرتجع">↩️ مرتجع</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">العنوان بالتفصيل *</label>
-            <input type="text" id="cust-address" required placeholder="الشارع، المنطقة، علامة مميزة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-
-          <!-- Multi-Item Order Rows -->
-          <div class="space-y-2 border-t border-slate-100 pt-3">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-extrabold text-slate-800">الأصناف المطلوبة *</label>
-              <button type="button" onclick="addOrderItemRow()" class="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
-                + إضافة صنف آخر للأوردر
-              </button>
-            </div>
-            <div id="order-items-container" class="space-y-2"></div>
-          </div>
-
-          <!-- Linked Financial Fields (COD, Shipping = 75 default, Net Price) -->
-          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">إجمالي التحصيل (شامل الشحن)</label>
-                <input type="number" id="order-cod" required min="0" step="1" oninput="syncFinancials('cod')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">سعر الشحن (ج.م)</label>
-                <input type="number" id="order-shipping" required min="0" step="1" value="75" oninput="syncFinancials('shipping')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-amber-700 focus:ring-2 focus:ring-indigo-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-extrabold text-emerald-800 mb-1">السعر بعد الشحن (صافي)</label>
-                <input type="number" id="order-net" required min="0" step="1" oninput="syncFinancials('net')" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/70 px-2.5 py-2 text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات التشغيل / الشحن</label>
-            <input type="text" id="order-notes" placeholder="مثال: مسامير التثبيت + 5 هوكات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-
-          <button type="submit" id="save-order-btn" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
-            ✓ حفظ الأوردر في السيستم
-          </button>
-        </form>
-      </div>
-
-      <!-- Orders Table Column (7 cols) -->
-      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">سجل الأوردرات (<span id="filtered-count">22</span>)</h2>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="markAllInProdAsReady()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
-              📦 تحويل الكل لـ "جاهز للشحن"
-            </button>
-            <button type="button" onclick="restoreDefault14Orders()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-              🔄 استعادة الأوردرات الافتراضية (22)
-            </button>
-          </div>
-        </div>
-
-        <!-- Search & Filter Pills -->
-        <div class="space-y-2.5">
-          <input type="text" id="search-orders" oninput="renderOrdersTable()" placeholder="🔍 ابحث بالاسم، رقم الموبايل، المحافظة، الكود، المبلغ، أو الصنف..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="setOrderFilter('all')" id="filter-all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">الكل</button>
-            <button onclick="setOrderFilter('قيد التصنيع')" id="filter-قيد التصنيع" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🔨 قيد التصنيع</button>
-            <button onclick="setOrderFilter('جاهز للشحن')" id="filter-جاهز للشحن" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📦 جاهز للشحن</button>
-            <button onclick="setOrderFilter('تم الشحن')" id="filter-تم الشحن" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🚚 تم الشحن</button>
-            <button onclick="setOrderFilter('مرتجع')" id="filter-مرتجع" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">↩️ مرتجع</button>
-            <button onclick="setOrderFilter('duplicates')" id="filter-duplicates" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
-              ⚠️ أرقام مكررة (<span id="duplicate-orders-badge">0</span>)
-            </button>
-          </div>
-        </div>
-
-        <!-- Bulk Selection Toolbar -->
-        <div id="bulk-bar" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-indigo-900">تم تحديد <span id="selected-count">0</span> أوردر</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="bulkUpdateStatus('جاهز للشحن')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">جاهز للشحن</button>
-            <button onclick="bulkUpdateStatus('تم الشحن')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">تم الشحن</button>
-            <button onclick="bulkUpdateStatus('قيد التصنيع')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">قيد التصنيع</button>
-            <button onclick="bulkDeleteOrders()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">حذف المحدد</button>
-          </div>
-        </div>
-
-        <!-- Orders Table -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-right border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                <th class="p-2.5 text-center w-9">
-                  <input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this)" class="rounded border-slate-300" />
-                </th>
-                <th class="p-2.5">الأوردر والعميل</th>
-                <th class="p-2.5">الأصناف المطلوبة</th>
-                <th class="p-2.5">التحصيل / الصافي</th>
-                <th class="p-2.5">الحالة</th>
-                <th class="p-2.5 text-center">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="orders-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: PRODUCTION & BOM ==================== -->
-    <section id="tab-production" class="tab-content hidden space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 no-print">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">أمر التشغيل المجمع وإذن صرف الخامات — مصنع M.R</h2>
-          <p class="text-xs text-slate-500 mt-0.5">يجمع تلقائياً كافة القطع والخامات للأوردرات التي حالتها "قيد التصنيع"</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow transition">
-            🖨️ طباعة أمر التشغيل لـ مصنع M.R
-          </button>
-          <button onclick="markAllInProdAsReady()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">
-            ✓ إنهاء تصنيع الكل وتحويل للشحن
-          </button>
-        </div>
-      </div>
-
-      <div id="printable-production-area" class="space-y-5">
-        <div class="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
-          <h1 class="text-xl font-black">مصنع M.R — أمر تشغيل يومي وإذن صرف خامات</h1>
-          <p id="print-date-line" class="text-xs text-slate-600 mt-1"></p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <!-- Aggregated Pieces -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 class="font-extrabold text-slate-900 text-base">1. إجمالي القطع المطلوب تصنيعها</h3>
-              <span id="prod-total-units-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">25 قطعة</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-right border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                    <th class="p-2.5">الموديل / الصنف</th>
-                    <th class="p-2.5">اللون</th>
-                    <th class="p-2.5 text-center">الكمية</th>
-                    <th class="p-2.5">أرقام الأوردرات</th>
-                  </tr>
-                </thead>
-                <tbody id="production-items-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Raw Materials BOM -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 class="font-extrabold text-slate-900 text-base">2. إذن صرف الخامات والمستلزمات (BOM)</h3>
-              <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-xs font-extrabold">حساب تلقائي</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-right border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                    <th class="p-2.5">الخامة / المستلزم</th>
-                    <th class="p-2.5 text-center">الكمية المطلوبة</th>
-                    <th class="p-2.5">الوحدة</th>
-                  </tr>
-                </thead>
-                <tbody id="production-materials-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: SHIPPING EXPORT ==================== -->
-    <section id="tab-shipping" class="tab-content hidden space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">استخراج شيت الرفع على شركة الشحن</h2>
-            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر (وزن مايلرز المثبت: 1 كجم)</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
-              <option value="mylerz">مايلرز (Mylerz — وزن 1 كجم)</option>
-              <option value="bosta">بوسطة (Bosta)</option>
-              <option value="flexship">فليكس شيب (FlexShip)</option>
-              <option value="aramex">أرامكس (Aramex)</option>
-              <option value="arabic">القالب العربي الموحد</option>
-            </select>
-
-            <select id="shipping-scope-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
-              <option value="ready">الجاهز للشحن فقط</option>
-              <option value="all_active">كل الأوردرات النشطة (للمعاينة)</option>
-            </select>
-
-            <button onclick="exportShippingSheet('xlsx')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow transition">
-              📥 تحميل Excel (.xlsx)
-            </button>
-            <button onclick="exportShippingSheet('csv')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow transition">
-              📄 تحميل CSV
-            </button>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <span class="text-xs font-bold text-slate-700">عدد البوالص المعروضة للتصدير: <strong id="shipping-rows-count" class="text-indigo-700">0</strong> بوليصة</span>
-          <button onclick="markReadyAsShipped()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-            🚚 ترحيل الجاهز إلى "تم الشحن" بعد التصدير
-          </button>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-right border-collapse">
-            <thead id="shipping-thead" class="bg-slate-100 border-b border-slate-200 text-xs font-extrabold text-slate-700"></thead>
-            <tbody id="shipping-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: PRODUCT CATALOG & BOM ==================== -->
-    <section id="tab-catalog" class="tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">إضافة / تعديل منتج في الدليل</h2>
-        <form id="product-form" onsubmit="saveProduct(event)" class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">كود الصنف (SKU) *</label>
-            <input type="text" id="prod-sku" required placeholder="مثال: HLD-5070-S" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">اسم المنتج *</label>
-            <input type="text" id="prod-name" required placeholder="مثال: حامل معدني 50×70 مصمط" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">سعر المنتج الصافي الافتراضي (بدون شحن) *</label>
-            <input type="number" id="prod-price" required min="0" placeholder="700" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">خامات التصنيع للقطعة الواحدة (افصل بـ +)</label>
-            <input type="text" id="prod-materials" required placeholder="صاج مصمط 50×70 + دهان إلكتروستاتيك + مسامير تثبيت + كرتونة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
-          </div>
-          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
-            حفظ المنتج في الدليل
-          </button>
-        </form>
-      </div>
-
-      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">دليل منتجات مصنع M.R ومعادلات الخامات</h2>
-        <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ==================== CLOUD SYNC & EMPLOYEE LINK MODAL ==================== -->
-  <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h3 class="text-base sm:text-lg font-black">☁️ المزامنة السحابية وربط الأجهزة — مصنع M.R</h3>
-          <p class="text-xs text-slate-400">مزامنة لحظية مزدوجة عبر Firebase Realtime Database</p>
-        </div>
-        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
-      </div>
-
-      <div class="p-5 overflow-y-auto space-y-4 text-sm">
-        <div id="cloud-modal-status-banner" class="rounded-xl p-3 border text-xs font-bold bg-slate-50 border-slate-200 text-slate-700">
-          الحالة: محفوظ محلياً على هذا الجهاز فقط
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">رابط قاعدة بيانات Firebase Realtime Database URL</label>
-            <input type="url" id="fb-db-url" dir="ltr" placeholder="https://mr-factory-default-rtdb.firebaseio.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none" />
-            <p class="text-[11px] text-slate-500 mt-1">يجب أن ينتهي الرابط بـ <code class="font-mono bg-slate-100 px-1 rounded">.firebaseio.com</code> أو <code class="font-mono bg-slate-100 px-1 rounded">.firebasedatabase.app</code></p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">كود غرفة المصنع المشترك (Room ID)</label>
-            <input type="text" id="fb-room-id" dir="ltr" value="MR-FACTORY-MAIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="saveCloudConfig()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
-              ✓ حفظ وتفعيل الاتصال
-            </button>
-            <button type="button" onclick="disconnectCloud()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition">
-              إيقاف الربط السحابي
-            </button>
-          </div>
-
-          <!-- Explicit Push / Pull Controls -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="manualPushToCloud()" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs transition">
-              ⬆️ رفع بيانات هذا الجهاز للسحابة الآن
-            </button>
-            <button type="button" onclick="manualPullFromCloud()" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition">
-              ⬇️ سحب أحدث البيانات من السحابة
-            </button>
-          </div>
-        </div>
-
-        <!-- Copy Ready Employee Link -->
-        <div class="border-t border-slate-200 pt-4 space-y-2">
-          <div class="text-xs font-extrabold text-slate-800">مشاركة السيستم مع فريق المبيعات والإنتاج:</div>
-          <button type="button" onclick="copyEmployeeReadyLink()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
-            <span>🔗 نسخ رابط الموظفين الجاهز (متصل تلقائياً)</span>
-          </button>
-          <p class="text-[11px] text-slate-500">يحتوي الرابط على إعدادات الاتصال السحابي (<code class="font-mono">?fb=...&room=...</code>) ليفتح عند الموظف ويجلب الأوردرات السحابية فوراً.</p>
-        </div>
-
-        <!-- Offline JSON Backup / Import -->
-        <div class="border-t border-slate-200 pt-4 space-y-2">
-          <div class="text-xs font-extrabold text-slate-800">نقل سريع بالملفات (WhatsApp JSON Backup):</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
-              📥 تصدير ملف البيانات (.json)
-            </button>
-            <label class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center cursor-pointer transition">
-              📤 استيراد ملف (.json)
-              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
+      <div class="stat-box">
+        <div class="muted">وزن الطرد بالشحن</div>
+        <div class="num">1 كجم</div>
       </div>
     </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="ordersTab">الطلبات وتفريغ واتساب</button>
+      <button class="tab-btn" data-tab="workOrdersTab">أوامر التصنيع</button>
+      <button class="tab-btn" data-tab="shippingTab">شيت الشحن</button>
+      <button class="tab-btn" data-tab="productsTab">المنتجات والأسعار</button>
+    </div>
+
+    <!-- تبويب الطلبات -->
+    <section id="ordersTab" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>تفريغ رسائل الطلبات الجماعية</h2>
+          <p class="muted">الصق رسائل العملاء من واتساب أو ماسنجر، وسيقوم النظام بتحديد المنتج (بما في ذلك <strong>منشر</strong> و<strong>منشر ذكي</strong>) والسعر وكشف أرقام الهواتف المكررة تلقائياً.</p>
+          <textarea id="bulkOrdersInput" placeholder="مثال:
+أسماء صلاح الدين الصباغ
+01229117730
+كفر الشيخ مركز قلين البلد بجوار مدرسة الشهيد أبو هنطش
+منشر اسود بالحبال ومسامير التثبيت
+الاجمالي 435 ج بالشحن والحبال ومسامير التثبيت"></textarea>
+          <div class="actions">
+            <button class="btn-primary" id="parseBulkBtn">تفريغ وإضافة الطلبات</button>
+            <button class="btn-secondary" id="fillSampleBtn">تجربة رسالة منشر</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>إضافة طلب يدوي سريع</h2>
+          <div class="row">
+            <div>
+              <label for="orderCustomer">اسم العميل</label>
+              <input id="orderCustomer" type="text" placeholder="اسم العميل" />
+            </div>
+            <div>
+              <label for="orderPhone">رقم الهاتف</label>
+              <input id="orderPhone" type="text" placeholder="01xxxxxxxxx" />
+            </div>
+          </div>
+          <label for="orderAddress">العنوان بالتفصيل</label>
+          <input id="orderAddress" type="text" placeholder="المحافظة / المركز / العنوان" />
+          <div class="row">
+            <div>
+              <label for="orderProduct">المنتج</label>
+              <select id="orderProduct"></select>
+            </div>
+            <div>
+              <label for="orderQty">الكمية</label>
+              <input id="orderQty" type="number" min="1" value="1" />
+            </div>
+            <div>
+              <label for="orderPrice">الإجمالي (ج)</label>
+              <input id="orderPrice" type="number" min="0" step="1" value="435" />
+            </div>
+          </div>
+          <label for="orderNotes">ملاحظات / ملحقات (حبال، مسامير، شحن)</label>
+          <input id="orderNotes" type="text" placeholder="مثال: أسود - بالحبال ومسامير التثبيت - شامل الشحن" />
+          <div class="actions">
+            <button class="btn-success" id="addSingleOrderBtn">حفظ الطلب</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>سجل الطلبات</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>العميل</th>
+                <th>الهاتف</th>
+                <th>العنوان</th>
+                <th>المنتج</th>
+                <th>الكمية</th>
+                <th>الإجمالي</th>
+                <th>الملاحظات</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب أوامر التصنيع -->
+    <section id="workOrdersTab" class="tab-content">
+      <div class="card">
+        <h2>أوامر التصنيع المجمّعة للمصنع</h2>
+        <p class="muted">تجميع إجمالي الكميات المطلوبة لكل منتج لتسهيل تجهيز الخامات والقطع والدهان الإلكتروستاتيك.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th>تصنيف التشغيل</th>
+                <th>إجمالي الكمية المطلوبة</th>
+                <th>عدد الطلبات</th>
+              </tr>
+            </thead>
+            <tbody id="workOrdersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب شيت الشحن -->
+    <section id="shippingTab" class="tab-content">
+      <div class="card">
+        <h2>شيت الشحن (Bosta / Mylerz)</h2>
+        <p class="muted">وزن الشحنة مضبوط تلقائياً على <strong>1 كجم</strong> لكل طرد.</p>
+        <div class="actions" style="margin-bottom: 14px;">
+          <button class="btn-success" id="exportCsvBtn">تصدير شيت الشحن (CSV)</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الهاتف</th>
+                <th>العنوان</th>
+                <th>المنتج والكمية</th>
+                <th>المبلغ المطلوب تحصيله (ج)</th>
+                <th>الوزن (كجم)</th>
+              </tr>
+            </thead>
+            <tbody id="shippingTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب المنتجات والأسعار -->
+    <section id="productsTab" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <h2>إضافة منتج جديد للنظام</h2>
+          <label for="newProdName">اسم المنتج</label>
+          <input id="newProdName" type="text" placeholder="مثال: منشر حائط" />
+          <div class="row">
+            <div>
+              <label for="newProdPrice">السعر الافتراضي (ج)</label>
+              <input id="newProdPrice" type="number" min="0" value="0" />
+            </div>
+            <div>
+              <label for="newProdCategory">تصنيف أمر التشغيل</label>
+              <input id="newProdCategory" type="text" placeholder="مثال: منشر" />
+            </div>
+          </div>
+          <label for="newProdKeywords">الكلمات المفتاحية (مفصولة بفاصلة)</label>
+          <input id="newProdKeywords" type="text" placeholder="مثال: منشر حائط, منشر جداري" />
+          <button class="btn-primary" id="addProductBtn">إضافة المنتج</button>
+        </div>
+
+        <div class="card">
+          <h2>المنتجات والأسعار المعتمدة</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>السعر الافتراضي</th>
+                  <th>التشغيل</th>
+                  <th>الكلمات المفتاحية</th>
+                  <th>حذف</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
+  <!-- Firebase SDKs (اختياري: فعّل الإعدادات أدناه لربط قاعدة البيانات الفورية) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
-    // ==================== CONSTANTS & PRE-LOADED DATA ====================
-    const STORAGE_KEYS = {
-      ORDERS: 'mr_factory_v10_orders',
-      PRODUCTS: 'mr_factory_v10_products',
-      CLOUD: 'mr_factory_v10_cloud',
+    // ضع بيانات مشروع Firebase هنا لتفعيل المزامنة المباشرة بين الأجهزة
+    const FIREBASE_CONFIG = {
+      // apiKey: "YOUR_API_KEY",
+      // authDomain: "YOUR_PROJECT.firebaseapp.com",
+      // databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      // projectId: "YOUR_PROJECT_ID",
+      // storageBucket: "YOUR_PROJECT.appspot.com",
+      // messagingSenderId: "YOUR_SENDER_ID",
+      // appId: "YOUR_APP_ID"
     };
 
-    const MYLERZ_FIXED_WEIGHT_KG = 1;
-
-    const EGYPT_GOVERNORATES = [
-      'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية',
-      'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس',
-      'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان',
-      'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'
-    ];
+    const STORAGE_KEY = "mr_factory_system_v1";
+    const FIXED_PACKAGE_WEIGHT_KG = 1;
 
     const DEFAULT_PRODUCTS = [
       {
-        sku: 'HLD-4565-H',
-        name: 'حامل معدني 45×65 مفرغ',
-        price: 575,
-        materials: [
-          { name: 'صاج ليزر 45×65', qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
+        id: "clothes-rack-smart",
+        name: "منشر ذكي",
+        defaultPrice: 0,
+        category: "منشر ذكي",
+        keywords: ["منشر ذكي", "منشر سمارت", "سمارت"]
       },
       {
-        sku: 'HLD-4565-S',
-        name: 'حامل معدني 45×65 مصمط',
-        price: 775,
-        materials: [
-          { name: 'صاج مصمط 45×65', qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
+        id: "clothes-rack",
+        name: "منشر",
+        defaultPrice: 435,
+        category: "منشر",
+        keywords: ["منشر", "منشر اسود", "منشر بالحبال", "منشر ملابس", "منشر قابل للطي", "حبال", "مسامير التثبيت"]
       },
       {
-        sku: 'HLD-4060-H',
-        name: 'حامل معدني 40×60 مفرغ',
-        price: 525,
-        materials: [
-          { name: 'صاج ليزر 40×60', qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
+        id: "microwave-stand",
+        name: "حامل ميكروويف",
+        defaultPrice: 0,
+        category: "حوامل",
+        keywords: ["ميكروويف", "فرن كهربائي", "حامل ميكروويف"]
       },
       {
-        sku: 'HLD-4060-S',
-        name: 'حامل معدني 40×60 مصمط',
-        price: 675,
-        materials: [
-          { name: 'صاج مصمط 40×60', qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
+        id: "airfryer-stand",
+        name: "حامل اير فراير",
+        defaultPrice: 0,
+        category: "حوامل",
+        keywords: ["اير فراير", "قلاية", "حامل اير فراير"]
       },
       {
-        sku: 'HLD-3535-S',
-        name: 'حامل معدني 35×35 مصمط',
-        price: 525,
-        materials: [
-          { name: 'صاج مصمط 35×35', qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
+        id: "shelves",
+        name: "ارفف معدنية",
+        defaultPrice: 0,
+        category: "أرفف",
+        keywords: ["رف", "ارفف", "رفوف", "منظم"]
       },
       {
-        sku: 'DRY-8C',
-        name: 'منشر ملابس بالحبال ومسامير التثبيت',
-        price: 360,
-        materials: [
-          { name: 'قطاعات/صاج منشر', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
-      },
-      {
-        sku: 'DRY-FLD',
-        name: 'منشر',
-        price: 420,
-        materials: [
-          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
-      },
-      {
-        sku: 'DRY-SMT',
-        name: 'منشر زكي',
-        price: 550,
-        materials: [
-          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ]
-      },
-      {
-        sku: 'HK-01',
-        name: 'هوكات معدنية إضافية',
-        price: 15,
-        materials: [
-          { name: 'هوك معدن مدهون إلكتروستاتيك', qty: 1, unit: 'قطعة' }
-        ]
+        id: "charcoal-heater",
+        name: "دفايه الفحم",
+        defaultPrice: 0,
+        category: "دفايات",
+        keywords: ["دفايه", "دفاية", "دفايه الفحم", "فحم"]
       }
     ];
 
-    const DEFAULT_ORDERS = [
-      {
-        id: 'ORD-1001',
-        name: 'أ. ناديه السيد عيد عيد',
-        phone1: '01004298325',
-        phone2: '01003430750',
-        gov: 'دمياط',
-        address: 'دمياط القديمه - شارع مديرية الطب البيطري - برج المستقبل مدخل 2',
-        items: [{ sku: 'HLD-4565-H', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 650,
-        shipping: 75,
-        net: 575,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1002',
-        name: 'أ. محمد احمد',
-        phone1: '01131195228',
-        phone2: '',
-        gov: 'الجيزة',
-        address: 'المنيب الاصبجى شارع على اوله كافيه بودى',
-        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 750,
-        shipping: 75,
-        net: 675,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1003',
-        name: 'أ. عبدالله محمد عبدالله',
-        phone1: '01129365751',
-        phone2: '',
-        gov: 'القليوبية',
-        address: '10 ش غنيم خلف المحكمة قليوب البلد',
-        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + 5 هوكات',
-        cod: 800,
-        shipping: 75,
-        net: 725,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1004',
-        name: 'أ. امل رجب',
-        phone1: '01271964329',
-        phone2: '',
-        gov: 'الإسكندرية',
-        address: '5 ش الشيخ الجارحي كرموز اسكندريه متفرع من عامود السواري ع الترام',
-        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 750,
-        shipping: 75,
-        net: 675,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1005',
-        name: 'أ. اسلام عادل مبروك',
-        phone1: '01066351381',
-        phone2: '01026516921',
-        gov: 'الجيزة',
-        address: '2 حاره محمد الضبع شارع عبد الرازق خطاب متفرع من شارع ناهيا بولاق الدكرور الجيزه',
-        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + 6 هوكات',
-        cod: 660,
-        shipping: 75,
-        net: 585,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1006',
-        name: 'أ. عبدالله محمد',
-        phone1: '01202126876',
-        phone2: '',
-        gov: 'الإسكندرية',
-        address: 'الاسكندريه دخله قناه السويس محرم بك امام سور الحميات علي الترام',
-        items: [{ sku: 'HLD-3535-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + التركيب - التوصيل الخميس',
-        cod: 620,
-        shipping: 75,
-        net: 545,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1007',
-        name: 'أ. سامي علي عبد الشافي',
-        phone1: '01012703331',
-        phone2: '',
-        gov: 'السويس',
-        address: 'السويس السلام 1 شارع مكتب البريد',
-        items: [{ sku: 'HLD-4565-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 850,
-        shipping: 75,
-        net: 775,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1008',
-        name: 'أ. مني جابر',
-        phone1: '01222515238',
-        phone2: '',
-        gov: 'القاهرة',
-        address: '32 ش الثوره ايديال ارض الشركه محافظه القاهره',
-        items: [{ sku: 'HLD-4565-H', qty: 2, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 1200,
-        shipping: 75,
-        net: 1125,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1009',
-        name: 'أ. ماريانا',
-        phone1: '01118251169',
-        phone2: '',
-        gov: 'الجيزة',
-        address: 'الجيزه عمرانيه غربيه 56 شارع يعقوب متفرع من شارع مستشفي الصدر',
-        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + 5 هوكات',
-        cod: 650,
-        shipping: 75,
-        net: 575,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1010',
-        name: 'أ. ناهد ابراهيم',
-        phone1: '01023722122',
-        phone2: '',
-        gov: 'سوهاج',
-        address: 'سوهاج ش الجمهوريه أعلى برج ماكدونالز',
-        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 800,
-        shipping: 75,
-        net: 725,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1011',
-        name: 'أ. شروق عادل',
-        phone1: '01146949949',
-        phone2: '',
-        gov: 'القاهرة',
-        address: 'ق 303 الحي التالت - المجاوره الرابعه مدينه بدر القاهره جامعه بدر امام بوابه 3',
-        items: [{ sku: 'HLD-4060-H', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت',
-        cod: 600,
-        shipping: 75,
-        net: 525,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1012',
-        name: 'أ. عمرو اسماعيل',
-        phone1: '01229144166',
-        phone2: '',
-        gov: 'الجيزة',
-        address: 'الجيزة - الطوابق - اسم الصفا والمروه - رقم 48',
-        items: [
-          { sku: 'HLD-4060-S', qty: 1, color: 'أسود' },
-          { sku: 'HLD-3535-S', qty: 1, color: 'أسود' }
-        ],
-        notes: 'مسامير التثبيت - الشحن مجانا',
-        cod: 1200,
-        shipping: 0,
-        net: 1200,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1013',
-        name: 'ام مالك',
-        phone1: '01276638134',
-        phone2: '01551349420',
-        gov: 'الغربية',
-        address: 'اول طريق دخله المحله الكبري عند نادي المحامين معروف في داخله المحله',
-        items: [{ sku: 'HLD-4060-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + 5 هوكات',
-        cod: 800,
-        shipping: 75,
-        net: 725,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1014',
-        name: 'أ. اية حسن',
-        phone1: '01016516608',
-        phone2: '',
-        gov: 'المنيا',
-        address: 'المنيا كوبري المنصوره القديم',
-        items: [{ sku: 'HLD-4565-S', qty: 1, color: 'أسود' }],
-        notes: 'مسامير التثبيت + 5 هوكات',
-        cod: 900,
-        shipping: 75,
-        net: 825,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-13'
-      },
-      {
-        id: 'ORD-1015',
-        name: 'أيمن زيتون',
-        phone1: '01032379565',
-        phone2: '0452838249',
-        gov: 'البحيرة',
-        address: 'ادكو شارع البحر من مصنع الزبادي للغرب جنب سوبر ماركت عصام',
-        items: [
-          { sku: 'DRY-FLD', qty: 1, color: 'أبيض' },
-          { sku: 'DRY-FLD', qty: 1, color: 'أسود' }
-        ],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 820,
-        shipping: 75,
-        net: 745,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1016',
-        name: 'مراد محمود',
-        phone1: '01005833583',
-        phone2: '',
-        gov: 'الفيوم',
-        address: 'مركز طاميه أمام المحكمه',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1017',
-        name: 'احمد اسعد مامون',
-        phone1: '01026669782',
-        phone2: '',
-        gov: 'الإسكندرية',
-        address: 'ابو تلات. الكيلو 25 اخر شارع ابو تلات الرئيسي. يسار. خامس. عمارة علي البحر',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
-        notes: 'بالحبال والتركيب شامل المسامير - الدفع فودافون كاش - التواصل قبل التسليم والتركيب بفترة',
-        cod: 505,
-        shipping: 75,
-        net: 430,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1018',
-        name: 'زياد على',
-        phone1: '01113378733',
-        phone2: '01069859596',
-        gov: 'الجيزة',
-        address: 'أكتوبر الجديدة 800فدان قطاع د عمارة 466',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1019',
-        name: 'أية صفوت سعد',
-        phone1: '01099468091',
-        phone2: '',
-        gov: 'القاهرة',
-        address: 'فيلا ١٧١ البنفسج ١٠ الدور ٢ شقه ٤ التجمع الاول',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
-        notes: 'بالحبال ومسامير التثبيت - التوصيل من الساعة 9 ل 4',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1020',
-        name: 'سارة سلام',
-        phone1: '01022802124',
-        phone2: '',
-        gov: 'البحيرة',
-        address: 'رشيد قبل الموقف الجديد بجوار محطة بنزين اولى انيرچى',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1021',
-        name: 'غادة حمدي',
-        phone1: '01126957941',
-        phone2: '',
-        gov: 'الجيزة',
-        address: '٢٤ش الإيمان من ش النخلة مدينة النجوم بولاق الدكرور',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أبيض' }],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
-      },
-      {
-        id: 'ORD-1022',
-        name: 'ناني الراهيم',
-        phone1: '01067013246',
-        phone2: '',
-        gov: 'القاهرة',
-        address: 'المقطم - الهضبه الوسطي - السبعين فدان - عمارات انيس حلمي - عماره 48 ، الدور الثالث ، شقة 12',
-        items: [{ sku: 'DRY-FLD', qty: 1, color: 'أسود' }],
-        notes: 'بالحبال ومسامير التثبيت',
-        cod: 435,
-        shipping: 75,
-        net: 360,
-        status: 'قيد التصنيع',
-        createdAt: '2026-12-14'
+    let state = {
+      products: [...DEFAULT_PRODUCTS],
+      orders: []
+    };
+
+    let dbRef = null;
+
+    function loadInitialState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.products) && parsed.products.length > 0) {
+            state.products = ensureCoreProducts(parsed.products);
+          }
+          if (Array.isArray(parsed.orders)) {
+            state.orders = parsed.orders;
+          }
+        } catch (e) {
+          console.error("Error reading localStorage:", e);
+        }
       }
-    ];
+      renderAll();
+      initFirebaseIfConfigured();
+    }
 
-    // ==================== APPLICATION STATE ====================
-    let orders = [];
-    let products = [];
-    let currentFilter = 'all';
-    let selectedOrderIds = new Set();
-    let cloudConfig = { dbUrl: '', roomId: 'MR-FACTORY-MAIN', enabled: false };
-    let cloudPollTimer = null;
-    let firebaseEventSource = null;
-    let lastCloudUpdatedAt = 0;
+    function ensureCoreProducts(list) {
+      const merged = [...list];
+      ["منشر ذكي", "منشر"].forEach((coreName) => {
+        const exists = merged.some((p) => p.name.trim() === coreName);
+        if (!exists) {
+          const fallback = DEFAULT_PRODUCTS.find((d) => d.name === coreName);
+          if (fallback) merged.unshift(fallback);
+        }
+      });
+      return merged;
+    }
 
-    // ==================== UTILITIES & NORMALIZATION ====================
-    function toWesternDigits(str) {
-      if (str === null || str === undefined) return '';
-      return String(str).replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
+    function initFirebaseIfConfigured() {
+      if (!FIREBASE_CONFIG.databaseURL || typeof firebase === "undefined") return;
+      try {
+        const app = firebase.initializeApp(FIREBASE_CONFIG);
+        dbRef = firebase.database().ref("mr_factory_state");
+        document.getElementById("syncDot").style.background = "#10b981";
+        document.getElementById("syncText").textContent = "متصل بـ Firebase Realtime Database";
+
+        dbRef.on("value", (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            state.products = ensureCoreProducts(val.products || DEFAULT_PRODUCTS);
+            state.orders = val.orders || [];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          }
+        });
+      } catch (err) {
+        console.error("Firebase init error:", err);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (dbRef) {
+        dbRef.set(state).catch((e) => console.error("Firebase write error:", e));
+      }
+      renderAll();
     }
 
     function normalizePhone(phone) {
-      let digits = toWesternDigits(phone).replace(/\D/g, '');
-      if (digits.startsWith('201') && digits.length === 12) digits = '0' + digits.slice(2);
-      return digits;
+      return (phone || "").replace(/\D+/g, "");
     }
 
-    function normalizeArabicText(str) {
-      return toWesternDigits(str || '')
-        .replace(/[*_~`🌟•\-()（）]/g, ' ')
-        .replace(/أ|إ|آ/g, 'ا')
-        .replace(/ة/g, 'ه')
-        .replace(/ى/g, 'ي')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase();
-    }
+    function detectProductFromText(text) {
+      const clean = (text || "").toLowerCase();
+      // ترتيب المنتجات بحيث يطابق "منشر ذكي" قبل "منشر" العام
+      const sortedProducts = [...state.products].sort((a, b) => b.name.length - a.name.length);
 
-    function formatCurrency(num) {
-      return Number(num || 0).toLocaleString('en-US');
-    }
-
-    function toCleanArray(val) {
-      if (!val) return [];
-      const arr = Array.isArray(val) ? val : Object.values(val);
-      return arr.filter(item => item !== null && item !== undefined);
-    }
-
-    function normalizeOrderRecord(o) {
-      return {
-        ...o,
-        items: toCleanArray(o.items).map(it => ({
-          sku: it.sku || 'HLD-4060-S',
-          qty: Number(it.qty) || 1,
-          color: it.color || 'أسود'
-        })),
-        cod: Number(o.cod) || 0,
-        shipping: o.shipping !== undefined ? Number(o.shipping) : 75,
-        net: o.net !== undefined ? Number(o.net) : Math.max(0, (Number(o.cod) || 0) - 75),
-        status: o.status || 'قيد التصنيع'
-      };
-    }
-
-    function normalizeProductRecord(p) {
-      return {
-        ...p,
-        price: Number(p.price) || 0,
-        materials: toCleanArray(p.materials).map(m => ({
-          name: m.name || '',
-          qty: Number(m.qty) || 1,
-          unit: m.unit || 'وحدة'
-        }))
-      };
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-600 text-white border-emerald-700',
-        error: 'bg-rose-600 text-white border-rose-700',
-        info: 'bg-slate-900 text-white border-slate-700',
-        warning: 'bg-amber-500 text-slate-950 border-amber-600'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => {
-        el.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => el.remove(), 300);
-      }, 3600);
-    }
-
-    // ==================== AUTO-REGISTER NEW PRODUCTS IN CATALOG ====================
-    function inferDefaultMaterialsForNewProduct(productName) {
-      const norm = normalizeArabicText(productName);
-      if (norm.includes('الذكي') || norm.includes('ذكي') || norm.includes('زكي')) {
-        return [
-          { name: 'هيكل وميكانيزم منشر قابل للطي الذكي', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ];
-      }
-      if (norm.includes('قابل للطي') || norm.includes('طي')) {
-        return [
-          { name: 'قطاعات ومفصلات منشر قابل للطي', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ];
-      }
-      if (norm.includes('دعامه')) {
-        return [
-          { name: 'قطاعات وصاج منشر بالدعامة', qty: 1, unit: 'طقم' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ];
-      }
-      if (norm.includes('منشر')) {
-        return [
-          { name: 'قطاعات/صاج منشر', qty: 1, unit: 'منشر' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'حبال منشر', qty: 1, unit: 'طقم' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ];
-      }
-      if (norm.includes('حامل') || norm.includes('رف') || norm.includes('ميكروويف') || norm.includes('فرن')) {
-        return [
-          { name: `صاج وشاسيه (${productName})`, qty: 1, unit: 'قطعة' },
-          { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-          { name: 'مسامير تثبيت', qty: 1, unit: 'طقم' },
-          { name: 'كرتونة تغليف', qty: 1, unit: 'كرتونة' }
-        ];
-      }
-      return [
-        { name: `خامات تصنيع (${productName})`, qty: 1, unit: 'قطعة' },
-        { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' },
-        { name: 'تغليف ومستلزمات', qty: 1, unit: 'طقم' }
-      ];
-    }
-
-    function generateAutoSku(productName) {
-      const norm = normalizeArabicText(productName);
-      let prefix = 'PRD';
-      if (norm.includes('ذكي') || norm.includes('زكي')) prefix = 'DRY-SMT';
-      else if (norm.includes('طي')) prefix = 'DRY-FLD';
-      else if (norm.includes('دعامه')) prefix = 'DRY-SUP';
-      else if (norm.includes('منشر')) prefix = 'DRY';
-      else if (norm.includes('حامل')) prefix = 'HLD';
-      else if (norm.includes('رف')) prefix = 'SHF';
-      else if (norm.includes('ترولي')) prefix = 'TRL';
-
-      let counter = 1;
-      let candidate = prefix.includes('-') ? prefix : `${prefix}-${String(counter).padStart(2, '0')}`;
-      while (products.some(p => p.sku.toUpperCase() === candidate.toUpperCase())) {
-        counter++;
-        candidate = `${prefix}-${String(counter).padStart(2, '0')}`;
-      }
-      return candidate;
-    }
-
-    function ensureProductInCatalog(cleanName, estimatedUnitPrice = 0) {
-      const targetNorm = normalizeArabicText(cleanName);
-      const existing = products.find(p => normalizeArabicText(p.name) === targetNorm);
-      if (existing) {
-        return { product: existing, created: false };
-      }
-
-      const newProduct = {
-        sku: generateAutoSku(cleanName),
-        name: cleanName,
-        price: Math.max(0, Number(estimatedUnitPrice) || 0),
-        materials: inferDefaultMaterialsForNewProduct(cleanName)
-      };
-      products.push(newProduct);
-      return { product: newProduct, created: true };
-    }
-
-    // ==================== CLOUD URL VALIDATION & DATA PROTECTION ====================
-    function sanitizeFirebaseUrl(rawUrl) {
-      let url = (rawUrl || '').trim();
-      url = url.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
-      return url;
-    }
-
-    function validateFirebaseUrl(url) {
-      if (!url || !url.startsWith('http')) {
-        return { valid: false, reason: 'يرجى إدخال رابط يبدأ بـ https://' };
-      }
-      if (url.includes('console.firebase.google.com')) {
-        return {
-          valid: false,
-          reason: 'هذا رابط لوحة التحكم! انسخ رابط قاعدة البيانات الذي ينتهي بـ .firebaseio.com أو .firebasedatabase.app'
-        };
-      }
-      if (!url.includes('firebaseio.com') && !url.includes('firebasedatabase.app')) {
-        return {
-          valid: false,
-          reason: 'الرابط يجب أن ينتهي بـ .firebaseio.com أو .firebasedatabase.app'
-        };
-      }
-      return { valid: true };
-    }
-
-    function loadInitialData() {
-      try {
-        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-        products = savedProducts ? toCleanArray(JSON.parse(savedProducts)).map(normalizeProductRecord) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-        if (products.length === 0) products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-
-        products = products.map(p => {
-          if (p.sku === 'DRY-FLD' || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي')) {
-            return { ...p, sku: 'DRY-FLD', name: 'منشر' };
+      for (const prod of sortedProducts) {
+        const allTerms = [prod.name, ...(prod.keywords || [])];
+        for (const term of allTerms) {
+          if (term && clean.includes(term.toLowerCase())) {
+            return prod.name;
           }
-          if (p.sku === 'DRY-SMT' || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي (الذكي)') || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي ( الزكي)')) {
-            return { ...p, sku: 'DRY-SMT', name: 'منشر زكي' };
-          }
-          return p;
-        });
-
-        DEFAULT_PRODUCTS.forEach(defProd => {
-          const exists = products.some(p => p.sku === defProd.sku || normalizeArabicText(p.name) === normalizeArabicText(defProd.name));
-          if (!exists) products.push(JSON.parse(JSON.stringify(defProd)));
-        });
-
-        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
-        orders = savedOrders ? toCleanArray(JSON.parse(savedOrders)).map(normalizeOrderRecord) : JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-        if (orders.length === 0) orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-      } catch (e) {
-        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-        orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-      }
-
-      const params = new URLSearchParams(window.location.search);
-      const urlDb = params.get('fb') || params.get('db');
-      const urlRoom = params.get('room');
-      if (urlDb) {
-        const cleanDb = sanitizeFirebaseUrl(urlDb);
-        const check = validateFirebaseUrl(cleanDb);
-        if (check.valid) {
-          cloudConfig = {
-            dbUrl: cleanDb,
-            roomId: (urlRoom || 'MR-FACTORY-MAIN').trim(),
-            enabled: true
-          };
-          localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
         }
+      }
+      return "منتج عام";
+    }
+
+    function extractPriceFromText(text, productName) {
+      const totalMatch = text.match(/(?:الاجمالي|الإجمالي|اجمالي|إجمالي|المطلوب|السعر|الحساب)\s*[:\-]?\s*(\d+(?:\.\d+)?)/i);
+      if (totalMatch) return Number(totalMatch[1]);
+
+      const poundMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ج|جنيه|جم)/i);
+      if (poundMatch) return Number(poundMatch[1]);
+
+      const foundProd = state.products.find((p) => p.name === productName);
+      return foundProd ? Number(foundProd.defaultPrice || 0) : 0;
+    }
+
+    function parseBulkBlocks(rawText) {
+      const blocks = rawText
+        .split(/\n\s*\n/)
+        .map((b) => b.trim())
+        .filter(Boolean);
+
+      let addedCount = 0;
+
+      for (const block of blocks) {
+        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+        if (lines.length === 0) continue;
+
+        let phone = "";
+        let phoneLineIndex = -1;
+        for (let i = 0; i < lines.length; i++) {
+          const digits = lines[i].replace(/\D+/g, "");
+          if (digits.length >= 10) {
+            phone = digits;
+            phoneLineIndex = i;
+            break;
+          }
+        }
+
+        const customer = phoneLineIndex > 0 ? lines[0] : (lines[0] || "عميل");
+        const remainingLines = lines.filter((_, idx) => idx !== 0 && idx !== phoneLineIndex);
+        const fullBlockText = remainingLines.join(" - ") || block;
+
+        const product = detectProductFromText(block);
+        const price = extractPriceFromText(block, product);
+
+        let qty = 1;
+        const qtyMatch = block.match(/(?:عدد|كمية|الكمية)\s*[:\-]?\s*(\d+)/i);
+        if (qtyMatch) qty = Math.max(1, Number(qtyMatch[1]));
+
+        const addressLine = remainingLines.find((l) => !/منشر|ميكروويف|اير فراير|رف|دفايه|دفاية|الاجمالي|الإجمالي|اجمالي|إجمالي/i.test(l)) || remainingLines[0] || "";
+
+        const normPhone = normalizePhone(phone);
+        const isDuplicate = normPhone
+          ? state.orders.some((o) => normalizePhone(o.phone) === normPhone)
+          : false;
+
+        state.orders.unshift({
+          id: "ORD-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          customer,
+          phone,
+          address: addressLine,
+          product,
+          qty,
+          price,
+          notes: fullBlockText,
+          isDuplicate
+        });
+        addedCount++;
+      }
+
+      if (addedCount > 0) {
+        saveState();
+        alert(`تم تفريغ وإضافة ${addedCount} طلب بنجاح.`);
       } else {
-        try {
-          const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD);
-          if (savedCloud) cloudConfig = JSON.parse(savedCloud);
-        } catch (e) {}
-      }
-
-      saveLocalOnly();
-    }
-
-    function saveLocalOnly() {
-      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
-    }
-
-    async function persistData(pushToCloud = true) {
-      saveLocalOnly();
-      refreshAllViews();
-      if (pushToCloud && cloudConfig.enabled && cloudConfig.dbUrl) {
-        await pushStateToFirebase();
+        alert("لم يتم العثور على بيانات طلبات صالحة في النص.");
       }
     }
 
-    function getFirebaseEndpoint() {
-      const cleanUrl = sanitizeFirebaseUrl(cloudConfig.dbUrl);
-      const cleanRoom = (cloudConfig.roomId || 'MR-FACTORY-MAIN').replace(/[^a-zA-Z0-9_-]/g, '_');
-      return `${cleanUrl}/mr_factory/${cleanRoom}.json`;
-    }
-
-    async function pushStateToFirebase(notify = false) {
-      if (!cloudConfig.enabled || !cloudConfig.dbUrl) return;
-      try {
-        const now = Date.now();
-        lastCloudUpdatedAt = now;
-        const payload = { orders, products, updatedAt: now };
-        const res = await fetch(getFirebaseEndpoint(), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const timeStr = new Date(now).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        updateCloudBadge(true, timeStr);
-        if (notify) showToast('تم رفع بيانات هذا الجهاز إلى السحابة بنجاح ⬆️', 'success');
-      } catch (err) {
-        updateCloudBadge(false, 'خطأ صلاحيات/اتصال');
-        if (notify) showToast('تعذر الرفع للسحابة: تأكد من تفعيل Test Mode في Firebase', 'error');
-      }
-    }
-
-    function applyRemoteSnapshot(remoteData, showNotification = false) {
-      if (!remoteData || typeof remoteData !== 'object') return false;
-      const remoteOrders = toCleanArray(remoteData.orders).map(normalizeOrderRecord);
-      const remoteProducts = toCleanArray(remoteData.products).map(normalizeProductRecord);
-      const remoteTs = Number(remoteData.updatedAt) || Date.now();
-
-      lastCloudUpdatedAt = remoteTs;
-      if (remoteOrders.length > 0) orders = remoteOrders;
-      if (remoteProducts.length > 0) {
-        products = remoteProducts.map(p => {
-          if (p.sku === 'DRY-FLD' || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي')) {
-            return { ...p, sku: 'DRY-FLD', name: 'منشر' };
-          }
-          if (p.sku === 'DRY-SMT' || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي (الذكي)') || normalizeArabicText(p.name) === normalizeArabicText('منشر ملابس قابل للطي ( الزكي)')) {
-            return { ...p, sku: 'DRY-SMT', name: 'منشر زكي' };
-          }
-          return p;
-        });
-      }
-
-      saveLocalOnly();
-      refreshAllViews();
-      if (showNotification) {
-        showToast('تم تحديث البيانات تلقائياً من السحابة ☁️', 'info');
-      }
-      return true;
-    }
-
-    async function connectAndSyncSafely(isInitialConnect = false) {
-      if (!cloudConfig.enabled || !cloudConfig.dbUrl) return;
-      try {
-        const res = await fetch(getFirebaseEndpoint());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-
-        if (!data || (!data.orders && !data.products)) {
-          await pushStateToFirebase(false);
-          if (isInitialConnect) {
-            showToast('تم إنشاء غرفة مصنع M.R على السحابة ورفع البيانات الأولية ☁️', 'success');
-          }
-        } else {
-          const remoteTs = Number(data.updatedAt) || 0;
-          if (isInitialConnect || remoteTs > lastCloudUpdatedAt) {
-            applyRemoteSnapshot(data, !isInitialConnect);
-            if (isInitialConnect) {
-              showToast(`تم تحميل ${orders.length} أوردر من السحابة بنجاح ⬇️`, 'success');
-            }
-          }
-        }
-        const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        updateCloudBadge(true, timeStr);
-      } catch (err) {
-        updateCloudBadge(false, 'تعذر الوصول');
-        if (isInitialConnect) {
-          showToast('تعذر الاتصال بـ Firebase: تأكد من الرابط وتفعيل Start in test mode', 'error');
-        }
-      }
-    }
-
-    function startRealtimeListeners() {
-      stopRealtimeListeners();
-      document.getElementById('fb-db-url').value = cloudConfig.dbUrl || '';
-      document.getElementById('fb-room-id').value = cloudConfig.roomId || 'MR-FACTORY-MAIN';
-
-      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
-        updateCloudBadge(false, 'محلي');
-        return;
-      }
-
-      updateCloudBadge(true, 'جاري الاتصال...');
-      connectAndSyncSafely(true);
-
-      try {
-        firebaseEventSource = new EventSource(getFirebaseEndpoint());
-        firebaseEventSource.addEventListener('put', (e) => {
-          try {
-            const parsed = JSON.parse(e.data);
-            if (parsed && parsed.path === '/' && parsed.data) {
-              const remoteTs = Number(parsed.data.updatedAt) || 0;
-              if (remoteTs > lastCloudUpdatedAt) {
-                applyRemoteSnapshot(parsed.data, true);
-              }
-              const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-              updateCloudBadge(true, timeStr);
-            }
-          } catch (err) {}
-        });
-      } catch (e) {}
-
-      cloudPollTimer = setInterval(() => connectAndSyncSafely(false), 5000);
-    }
-
-    function stopRealtimeListeners() {
-      if (cloudPollTimer) {
-        clearInterval(cloudPollTimer);
-        cloudPollTimer = null;
-      }
-      if (firebaseEventSource) {
-        firebaseEventSource.close();
-        firebaseEventSource = null;
-      }
-    }
-
-    function updateCloudBadge(connected, label) {
-      const dot = document.getElementById('cloud-dot');
-      const text = document.getElementById('cloud-status-text');
-      const banner = document.getElementById('cloud-modal-status-banner');
-      if (connected) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
-        text.textContent = `☁️ متصل سحابياً (${label})`;
-        if (banner) {
-          banner.className = 'rounded-xl p-3 border text-xs font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
-          banner.textContent = `✓ متصل سحابياً بغرفة (${cloudConfig.roomId}) — آخر مزامنة: ${label}`;
-        }
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-        text.textContent = `☁️ المزامنة السحابية (${label})`;
-        if (banner) {
-          banner.className = 'rounded-xl p-3 border text-xs font-bold bg-slate-50 border-slate-200 text-slate-700';
-          banner.textContent = `الحالة: ${label}`;
-        }
-      }
-    }
-
-    function openCloudModal() {
-      document.getElementById('fb-db-url').value = cloudConfig.dbUrl || '';
-      document.getElementById('fb-room-id').value = cloudConfig.roomId || 'MR-FACTORY-MAIN';
-      document.getElementById('cloud-modal').classList.remove('hidden');
-    }
-
-    function closeCloudModal() {
-      document.getElementById('cloud-modal').classList.add('hidden');
-    }
-
-    async function saveCloudConfig() {
-      const cleanUrl = sanitizeFirebaseUrl(document.getElementById('fb-db-url').value);
-      const room = document.getElementById('fb-room-id').value.trim() || 'MR-FACTORY-MAIN';
-
-      const check = validateFirebaseUrl(cleanUrl);
-      if (!check.valid) {
-        showToast(check.reason, 'error');
-        return;
-      }
-
-      document.getElementById('fb-db-url').value = cleanUrl;
-      cloudConfig = { dbUrl: cleanUrl, roomId: room, enabled: true };
-      localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
-      startRealtimeListeners();
-    }
-
-    function disconnectCloud() {
-      cloudConfig.enabled = false;
-      localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
-      stopRealtimeListeners();
-      updateCloudBadge(false, 'محلي');
-      showToast('تم إيقاف المزامنة السحابية والعودة للوضع المحلي', 'info');
-    }
-
-    async function manualPushToCloud() {
-      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
-        showToast('فعّل الاتصال السحابي أولاً بالضغط على "حفظ وتفعيل الاتصال"', 'warning');
-        return;
-      }
-      await pushStateToFirebase(true);
-    }
-
-    async function manualPullFromCloud() {
-      if (!cloudConfig.enabled || !cloudConfig.dbUrl) {
-        showToast('فعّل الاتصال السحابي أولاً بالضغط على "حفظ وتفعيل الاتصال"', 'warning');
-        return;
-      }
-      lastCloudUpdatedAt = 0;
-      await connectAndSyncSafely(true);
-    }
-
-    function copyEmployeeReadyLink() {
-      const cleanUrl = sanitizeFirebaseUrl(document.getElementById('fb-db-url').value) || cloudConfig.dbUrl;
-      const room = document.getElementById('fb-room-id').value.trim() || cloudConfig.roomId || 'MR-FACTORY-MAIN';
-
-      const check = validateFirebaseUrl(cleanUrl);
-      if (!check.valid) {
-        showToast(check.reason, 'warning');
-        return;
-      }
-
-      const currentHref = window.location.href.split('?')[0];
-      if (currentHref.startsWith('file:') || currentHref.startsWith('blob:') || currentHref.includes('srcdoc')) {
-        showToast('تنبيه: أنت تفتح السيستم من معاينة محلية! ارفع ملف index.html على استضافة ليعمل الرابط عند الموظفين.', 'warning');
-      }
-
-      const shareUrl = `${currentHref}?fb=${encodeURIComponent(cleanUrl)}&room=${encodeURIComponent(room)}`;
-      const tempInput = document.createElement('textarea');
-      tempInput.value = shareUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-      showToast('تم نسخ رابط الموظفين الجاهز! أرسله لهم على واتساب 🔗', 'success');
-    }
-
-    function exportBackupJSON() {
-      const dataStr = JSON.stringify({ factory: 'M.R', exportedAt: new Date().toISOString(), orders, products }, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `MR_Factory_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      showToast('تم تحميل ملف النسخة الاحتياطية بنجاح 💾', 'success');
-    }
-
-    function importBackupJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed.orders) orders = toCleanArray(parsed.orders).map(normalizeOrderRecord);
-          if (parsed.products) products = toCleanArray(parsed.products).map(normalizeProductRecord);
-          await persistData(true);
-          closeCloudModal();
-          showToast(`تم استيراد ${orders.length} أوردر بنجاح!`, 'success');
-        } catch (err) {
-          showToast('ملف النسخة الاحتياطية غير صالح', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    // ==================== DUPLICATE PHONE DETECTION ====================
-    function getDuplicatePhoneMap() {
-      const phoneToOrderIds = {};
-      orders.forEach(order => {
-        const p1 = normalizePhone(order.phone1);
-        const p2 = normalizePhone(order.phone2);
-        [p1, p2].forEach(p => {
-          if (p && p.length >= 8) {
-            if (!phoneToOrderIds[p]) phoneToOrderIds[p] = new Set();
-            phoneToOrderIds[p].add(order.id);
-          }
-        });
+    function renderProductSelect() {
+      const select = document.getElementById("orderProduct");
+      const currentVal = select.value;
+      select.innerHTML = "";
+      state.products.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.name;
+        opt.textContent = p.name;
+        select.appendChild(opt);
       });
-      return phoneToOrderIds;
-    }
-
-    function getOrderDuplicatePeers(order, phoneMap) {
-      const peers = new Set();
-      [normalizePhone(order.phone1), normalizePhone(order.phone2)].forEach(p => {
-        if (p && phoneMap[p] && phoneMap[p].size > 1) {
-          phoneMap[p].forEach(id => {
-            if (id !== order.id) peers.add(id);
-          });
-        }
-      });
-      return Array.from(peers);
-    }
-
-    function checkLiveDuplicatePhone() {
-      const p1 = normalizePhone(document.getElementById('cust-phone1').value);
-      const p2 = normalizePhone(document.getElementById('cust-phone2').value);
-      const editId = document.getElementById('edit-order-id').value;
-      const box = document.getElementById('live-duplicate-warning');
-
-      const matches = orders.filter(o => {
-        if (o.id === editId) return false;
-        const op1 = normalizePhone(o.phone1);
-        const op2 = normalizePhone(o.phone2);
-        return (p1 && p1.length >= 8 && (op1 === p1 || op2 === p1)) ||
-               (p2 && p2.length >= 8 && (op1 === p2 || op2 === p2));
-      });
-
-      if (matches.length === 0) {
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        return;
-      }
-
-      box.classList.remove('hidden');
-      box.innerHTML = `
-        <div class="font-extrabold">⚠️ تنبيه: هذا الرقم مسجل مسبقاً على السيستم!</div>
-        <ul class="list-disc list-inside space-y-0.5 text-[11px]">
-          ${matches.map(m => `<li><strong>${m.id}</strong> — ${m.name} (${m.gov}) | الحالة: <strong>${m.status}</strong> | الإجمالي: ${m.cod} ج.م</li>`).join('')}
-        </ul>
-      `;
-    }
-
-    function filterByPhone(phone) {
-      document.getElementById('search-orders').value = normalizePhone(phone);
-      setOrderFilter('all');
-      showToast(`تم عرض جميع الأوردرات المسجلة للرقم ${phone}`, 'info');
-    }
-
-    // ==================== ORDER FORM & FINANCIALS ====================
-    function populateGovernorates() {
-      const sel = document.getElementById('cust-gov');
-      sel.innerHTML = EGYPT_GOVERNORATES.map(g => `<option value="${g}">${g}</option>`).join('');
-    }
-
-    function normalizeColorChoice(colorVal) {
-      const c = String(colorVal || '').trim();
-      if (/ابيض|أبيض/i.test(c)) return 'أبيض';
-      if (/اسود|أسود/i.test(c)) return 'أسود';
-      return c || 'أسود';
-    }
-
-    function addOrderItemRow(sku = '', qty = 1, color = 'أسود') {
-      const container = document.getElementById('order-items-container');
-      const row = document.createElement('div');
-      row.className = 'order-item-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
-      const defaultSku = sku || (products[0] ? products[0].sku : 'DRY-8C');
-      const normalizedColor = normalizeColorChoice(color);
-      const isStandardTwoColors = normalizedColor === 'أبيض' || normalizedColor === 'أسود';
-
-      row.innerHTML = `
-        <div class="col-span-6">
-          <select class="item-sku w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold outline-none" onchange="recalcPriceFromItems()">
-            ${products.map(p => `<option value="${p.sku}" ${p.sku === defaultSku ? 'selected' : ''}>${p.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="col-span-3">
-          <select class="item-color w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none">
-            <option value="أبيض" ${normalizedColor === 'أبيض' ? 'selected' : ''}>أبيض</option>
-            <option value="أسود" ${normalizedColor === 'أسود' ? 'selected' : ''}>أسود</option>
-            ${!isStandardTwoColors ? `<option value="${normalizedColor}" selected>${normalizedColor}</option>` : ''}
-          </select>
-        </div>
-        <div class="col-span-2">
-          <input type="number" value="${qty}" min="1" onchange="recalcPriceFromItems()" class="item-qty w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none" />
-        </div>
-        <div class="col-span-1 text-center">
-          <button type="button" onclick="removeOrderItemRow(this)" class="text-rose-500 hover:text-rose-700 font-black text-sm">✕</button>
-        </div>
-      `;
-      container.appendChild(row);
-    }
-
-    function removeOrderItemRow(btn) {
-      const container = document.getElementById('order-items-container');
-      if (container.children.length <= 1) {
-        showToast('يجب أن يحتوي الأوردر على صنف واحد على الأقل', 'warning');
-        return;
-      }
-      btn.closest('.order-item-row').remove();
-      recalcPriceFromItems();
-    }
-
-    function recalcPriceFromItems() {
-      const rows = document.querySelectorAll('#order-items-container .order-item-row');
-      let netSum = 0;
-      rows.forEach(r => {
-        const sku = r.querySelector('.item-sku').value;
-        const qty = Number(r.querySelector('.item-qty').value) || 1;
-        const prod = products.find(p => p.sku === sku);
-        if (prod) netSum += prod.price * qty;
-      });
-      const ship = Number(document.getElementById('order-shipping').value) || 0;
-      document.getElementById('order-net').value = netSum;
-      document.getElementById('order-cod').value = netSum + ship;
-    }
-
-    function syncFinancials(changedField) {
-      const codEl = document.getElementById('order-cod');
-      const shipEl = document.getElementById('order-shipping');
-      const netEl = document.getElementById('order-net');
-
-      const cod = Number(codEl.value) || 0;
-      const ship = Number(shipEl.value) || 0;
-      const net = Number(netEl.value) || 0;
-
-      if (changedField === 'cod' || changedField === 'shipping') {
-        netEl.value = Math.max(0, cod - ship);
-      } else if (changedField === 'net') {
-        codEl.value = Math.max(0, net + ship);
+      if (currentVal && [...select.options].some((o) => o.value === currentVal)) {
+        select.value = currentVal;
+      } else if ([...select.options].some((o) => o.value === "منشر")) {
+        select.value = "منشر";
       }
     }
 
-    // ==================== SMART AUTO-FILL PARSER WITH AUTO-CATALOG ====================
-    function detectGovernorate(text) {
-      const t = text.replace(/أ|إ|آ/g, 'ا').replace(/ة/g, 'ه');
-      const map = [
-        { gov: 'البحيرة', keys: ['البحيره', 'بحيره', 'ادكو', 'رشيد', 'دمنهور', 'كفر الدوار'] },
-        { gov: 'الفيوم', keys: ['الفيوم', 'طاميه', 'سنورس'] },
-        { gov: 'دمياط', keys: ['دمياط', 'راس البر', 'فارسكور'] },
-        { gov: 'الجيزة', keys: ['الجيزه', 'جيزه', 'اكتوبر', 'المنيب', 'بولاق الدكرور', 'عمرانيه', 'العمرانيه', 'الطوابق', 'فيصل', 'الهرم', 'الشيخ زايد', 'امبابه'] },
-        { gov: 'القاهرة', keys: ['القاهره', 'قاهره', 'المقطم', 'التجمع', 'القطميه', 'القطاميه', 'مدينه بدر', 'بدر', 'الثوره', 'مدينه نصر', 'المعادي', 'حلوان', 'شبرا', 'مصر الجديده'] },
-        { gov: 'الإسكندرية', keys: ['الاسكندريه', 'اسكندريه', 'ابو تلات', 'كرموز', 'محرم بك', 'سموحه', 'سيدي بشر', 'العجمي', 'المنتزه'] },
-        { gov: 'القليوبية', keys: ['القليوبيه', 'قليوب', 'بنها', 'شبرا الخيمه', 'الخانكه'] },
-        { gov: 'الغربية', keys: ['الغربيه', 'المحله', 'طنطا', 'كفر الزيات', 'زفتي'] },
-        { gov: 'الدقهلية', keys: ['الدقهليه', 'دقهليه', 'ميت غمر', 'المنصوره', 'طلخا'] },
-        { gov: 'الشرقية', keys: ['الشرقيه', 'الزقازيق', 'العاشر من رمضان', 'بلبيس'] },
-        { gov: 'المنوفية', keys: ['المنوفيه', 'شبين الكوم', 'منوف', 'السادات'] },
-        { gov: 'السويس', keys: ['السويس'] },
-        { gov: 'الإسماعيلية', keys: ['الاسماعيليه'] },
-        { gov: 'بورسعيد', keys: ['بورسعيد'] },
-        { gov: 'المنيا', keys: ['المنيا', 'ملوي'] },
-        { gov: 'سوهاج', keys: ['سوهاج', 'جرجا', 'طهطا'] },
-        { gov: 'أسيوط', keys: ['اسيوط'] },
-        { gov: 'بني سويف', keys: ['بني سويف'] },
-        { gov: 'قنا', keys: ['قنا', 'نجع حمادي'] },
-        { gov: 'الأقصر', keys: ['الاقصر'] },
-        { gov: 'أسوان', keys: ['اسوان'] }
-      ];
-      for (const entry of map) {
-        if (entry.keys.some(k => t.includes(k))) return entry.gov;
-      }
-      return 'القاهرة';
-    }
+    function renderStats() {
+      const totalOrders = state.orders.length;
+      const totalRevenue = state.orders.reduce((sum, o) => sum + Number(o.price || 0), 0);
+      const totalUnits = state.orders.reduce((sum, o) => sum + Number(o.qty || 1), 0);
 
-    function extractColorFromLine(line) {
-      if (/ابيض|أبيض/i.test(line)) return 'أبيض';
-      if (/اسود|أسود/i.test(line)) return 'أسود';
-      return 'أسود';
-    }
-
-    function buildCleanProductTitle(rawLine) {
-      let cleaned = rawLine
-        .replace(/[*_~`🌟•#]/g, ' ')
-        .replace(/^\d+\s*(?:قطعه|قطعة|عدد)?\s*/i, '')
-        .replace(/\b(?:اسود|أسود|ابيض|أبيض)\b/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      return cleaned;
-    }
-
-    function parseSingleOrderText(rawText) {
-      const text = toWesternDigits(rawText).trim();
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (lines.length === 0) return null;
-
-      const phoneMatches = text.match(/(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})/g) || [];
-      const phones = [...new Set(phoneMatches.map(p => normalizePhone(p)).filter(p => p.length >= 8))];
-      const phone1 = phones[0] || '';
-      const phone2 = phones[1] || '';
-
-      let cod = 0;
-      const totalMatch = text.match(/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*(\d+)/i);
-      if (totalMatch) {
-        cod = Number(totalMatch[1]);
-      } else {
-        const inlinePriceMatch = text.match(/(\d{3,4})\s*ج(?:\s|نيه|نية|$)/i);
-        if (inlinePriceMatch) cod = Number(inlinePriceMatch[1]);
-        else {
-          const lastNumLine = [...lines].reverse().find(l => /^\d{3,4}$/.test(l));
-          if (lastNumLine) cod = Number(lastNumLine);
-        }
-      }
-
-      const isFreeShipping = /الشحن\s*مجانا|شحن\s*مجاني/i.test(text);
-      const shipping = isFreeShipping ? 0 : 75;
-      const estimatedNet = cod > 0 ? Math.max(0, cod - shipping) : 0;
-
-      const items = [];
-      const newlyAddedProducts = [];
-      const productKeywordRegex = /منشر|زكي|ذكي|حامل|رف|ترولي|استاند|ستاند|جزامه|جزامة|شماعه|شماعة|ترابيزه|ترابيزة|ميكروويف|فرن|اير\s*فراير|دفايه|دفاية/i;
-
-      lines.slice(1).forEach(line => {
-        if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
-        if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
-        if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
-
-        const hooksMatch = line.match(/(\d+)\s*(?:هوكات|هوك)/i);
-        if (hooksMatch && !productKeywordRegex.test(line)) {
-          items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
-          return;
-        }
-
-        const dimMatch = line.match(/(45\s*[×xX*]\s*65|40\s*[×xX*]\s*60|35\s*[×xX*]\s*35)/i);
-        if (dimMatch) {
-          const qtyPrefix = line.match(/^[*•\-\s]*(\d+)\s*(?:حامل|قطعه|قطعة)?/i);
-          const qty = qtyPrefix ? Number(qtyPrefix[1]) : 1;
-          const dimClean = dimMatch[0].replace(/\s+/g, '').replace(/[xX*]/g, '×');
-          const isHollow = /مفرغ/i.test(line);
-          let sku = 'HLD-4060-S';
-          if (dimClean.includes('45×65')) sku = isHollow ? 'HLD-4565-H' : 'HLD-4565-S';
-          else if (dimClean.includes('40×60')) sku = isHollow ? 'HLD-4060-H' : 'HLD-4060-S';
-          else if (dimClean.includes('35×35')) sku = 'HLD-3535-S';
-          items.push({ sku, qty, color: extractColorFromLine(line) });
-          if (hooksMatch) items.push({ sku: 'HK-01', qty: Number(hooksMatch[1]), color: 'أسود' });
-          return;
-        }
-
-        if (productKeywordRegex.test(line)) {
-          const isDryingRack = /منشر/i.test(line);
-          const hasDama = /دعامه|دعامة/i.test(line);
-          const isSmartFolding = /ذكي|الذكي|زكي|الزكي/i.test(line);
-          const color = extractColorFromLine(line);
-          const qtyPrefix = line.match(/^[*•\-\s#]*(\d+)\s*/);
-          const qty = qtyPrefix ? Math.max(1, Number(qtyPrefix[1])) : 1;
-
-          if (isSmartFolding) {
-            items.push({ sku: 'DRY-SMT', qty, color });
-            return;
-          }
-
-          if (isDryingRack && !hasDama) {
-            const hasWhite = /ابيض|أبيض/i.test(line);
-            const hasBlack = /اسود|أسود/i.test(line);
-            if (hasWhite && hasBlack) {
-              items.push({ sku: 'DRY-FLD', qty: 1, color: 'أبيض' });
-              items.push({ sku: 'DRY-FLD', qty: 1, color: 'أسود' });
-            } else {
-              items.push({ sku: 'DRY-FLD', qty, color });
-            }
-            return;
-          }
-
-          const cleanProdName = buildCleanProductTitle(line);
-          if (cleanProdName) {
-            const matchedExisting = products.find(p => normalizeArabicText(p.name) === normalizeArabicText(cleanProdName));
-            if (matchedExisting) {
-              items.push({ sku: matchedExisting.sku, qty, color });
-            } else {
-              const unitEst = qty > 0 ? Math.round(estimatedNet / qty) : estimatedNet;
-              const { product, created } = ensureProductInCatalog(cleanProdName, unitEst);
-              items.push({ sku: product.sku, qty, color });
-              if (created) newlyAddedProducts.push(product.name);
-            }
-          }
-        }
-      });
-
-      if (items.length === 0) {
-        items.push({ sku: 'DRY-FLD', qty: 1, color: 'أبيض' });
-      }
-
-      const name = lines[0]
-        .replace(/^#+\s*/, '')
-        .replace(/^اسم\s*[:\-]?\s*/i, '')
-        .trim();
-
-      const addressParts = [];
-      const notesParts = [];
-      lines.slice(1).forEach(line => {
-        if (/^(?:\+?20|0)?(?:1[0125]\d{8}|0\d{7,9})$/.test(line.replace(/\s+/g, ''))) return;
-        if (/(?:الاجمالي|الإجمالي|اجمالي|السعر|المبلغ)\s*[:\-]?\s*\d+/i.test(line)) return;
-        if (/^\d{3,4}\s*ج(?:\s|نيه|نية|$)/i.test(line)) return;
-
-        if (productKeywordRegex.test(line)) {
-          if (/بالحبال|مسامير|التركيب/i.test(line)) {
-            notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
-          }
-          return;
-        }
-
-        if (/مسامير|حبال|هوكات|هوك|التركيب|التوصيل|الشحن\s*مجانا|فودافون|التواصل|🌟/i.test(line)) {
-          notesParts.push(line.replace(/[*_~`🌟]/g, '').trim());
-        } else {
-          addressParts.push(line.replace(/[*_~`]/g, '').trim());
-        }
-      });
-
-      const address = addressParts.join(' - ') || 'يُستكمل العنوان';
-      const gov = detectGovernorate(address + ' ' + text);
-      if (!cod) {
-        const netCalc = items.reduce((acc, it) => {
-          const p = products.find(pr => pr.sku === it.sku);
-          return acc + (p ? p.price * it.qty : 0);
-        }, 0);
-        cod = netCalc + shipping;
-      }
-
-      return {
-        name,
-        phone1,
-        phone2,
-        gov,
-        address,
-        items,
-        notes: notesParts.join(' - '),
-        cod,
-        shipping,
-        net: Math.max(0, cod - shipping),
-        status: 'قيد التصنيع',
-        newlyAddedProducts
-      };
-    }
-
-    async function handleSmartAutoFill(showAlertIfEmpty = true) {
-      const raw = document.getElementById('smart-paste-box').value.trim();
-      if (!raw) {
-        if (showAlertIfEmpty) showToast('الصق نص الأوردر في المربع أولاً', 'warning');
-        return;
-      }
-
-      const chunks = raw.split('#').map(c => c.trim()).filter(Boolean);
-      if (chunks.length > 1) {
-        let added = 0;
-        const allNewProducts = [];
-        chunks.forEach(chunk => {
-          const parsed = parseSingleOrderText(chunk);
-          if (parsed && parsed.name) {
-            const { newlyAddedProducts, ...orderData } = parsed;
-            if (newlyAddedProducts && newlyAddedProducts.length) {
-              allNewProducts.push(...newlyAddedProducts);
-            }
-            orders.unshift({
-              id: generateNextOrderId(),
-              ...orderData,
-              createdAt: new Date().toISOString().slice(0, 10)
-            });
-            added++;
-          }
-        });
-        document.getElementById('smart-paste-box').value = '';
-        await persistData(true);
-        if (allNewProducts.length > 0) {
-          showToast(`تم إضافة ${added} أوردرات + تسجيل منتج جديد تلقائياً: ${[...new Set(allNewProducts)].join(' ، ')} ✨`, 'success');
-        } else {
-          showToast(`تم استخراج وإضافة ${added} أوردرات دفعة واحدة بنجاح! 🎉`, 'success');
-        }
-        return;
-      }
-
-      const parsed = parseSingleOrderText(chunks[0]);
-      if (!parsed) return;
-
-      if (parsed.newlyAddedProducts && parsed.newlyAddedProducts.length > 0) {
-        saveLocalOnly();
-        renderCatalogView();
-        updateKPIsAndBadges();
-        showToast(`تمت إضافة منتج جديد للدليل تلقائياً: ${parsed.newlyAddedProducts.join(' ، ')} ✨`, 'info');
-      }
-
-      document.getElementById('cust-name').value = parsed.name;
-      document.getElementById('cust-phone1').value = parsed.phone1;
-      document.getElementById('cust-phone2').value = parsed.phone2;
-      document.getElementById('cust-gov').value = parsed.gov;
-      document.getElementById('cust-address').value = parsed.address;
-      document.getElementById('order-cod').value = parsed.cod;
-      document.getElementById('order-shipping').value = parsed.shipping;
-      document.getElementById('order-net').value = parsed.net;
-      document.getElementById('order-notes').value = parsed.notes;
-
-      const container = document.getElementById('order-items-container');
-      container.innerHTML = '';
-      parsed.items.forEach(it => addOrderItemRow(it.sku, it.qty, it.color));
-
-      ['cust-name', 'cust-phone1', 'cust-gov', 'cust-address', 'order-cod', 'order-net'].forEach(id => {
-        const el = document.getElementById(id);
-        el.classList.remove('flash-autofill');
-        void el.offsetWidth;
-        el.classList.add('flash-autofill');
-      });
-
-      checkLiveDuplicatePhone();
-      showToast('تم تفريغ بيانات الأوردر بنجاح! راجعها واضغط حفظ ✓', 'success');
-    }
-
-    function generateNextOrderId() {
-      let maxNum = 1000;
-      orders.forEach(o => {
-        const m = String(o.id).match(/(\d+)/);
-        if (m) maxNum = Math.max(maxNum, Number(m[1]));
-      });
-      return `ORD-${maxNum + 1}`;
-    }
-
-    async function saveOrder(e) {
-      e.preventDefault();
-      const editId = document.getElementById('edit-order-id').value;
-      const itemRows = document.querySelectorAll('#order-items-container .order-item-row');
-      const items = [];
-      itemRows.forEach(r => {
-        items.push({
-          sku: r.querySelector('.item-sku').value,
-          color: normalizeColorChoice(r.querySelector('.item-color').value),
-          qty: Math.max(1, Number(r.querySelector('.item-qty').value) || 1)
-        });
-      });
-
-      const cod = Number(document.getElementById('order-cod').value) || 0;
-      const shipping = Number(document.getElementById('order-shipping').value) || 0;
-      const net = Number(document.getElementById('order-net').value) || 0;
-
-      const orderObj = {
-        id: editId || generateNextOrderId(),
-        name: document.getElementById('cust-name').value.trim(),
-        phone1: normalizePhone(document.getElementById('cust-phone1').value),
-        phone2: normalizePhone(document.getElementById('cust-phone2').value),
-        gov: document.getElementById('cust-gov').value,
-        address: document.getElementById('cust-address').value.trim(),
-        items,
-        notes: document.getElementById('order-notes').value.trim(),
-        cod,
-        shipping,
-        net,
-        status: document.getElementById('order-status').value,
-        createdAt: new Date().toISOString().slice(0, 10)
-      };
-
-      if (editId) {
-        const idx = orders.findIndex(o => o.id === editId);
-        if (idx !== -1) orders[idx] = { ...orders[idx], ...orderObj };
-        showToast(`تم تحديث الأوردر ${editId} بنجاح`, 'success');
-      } else {
-        orders.unshift(orderObj);
-        showToast(`تم تسجيل الأوردر ${orderObj.id} بنجاح`, 'success');
-      }
-
-      resetOrderForm();
-      await persistData(true);
-    }
-
-    function editOrder(id) {
-      const o = orders.find(ord => ord.id === id);
-      if (!o) return;
-      switchTab('orders');
-      document.getElementById('edit-order-id').value = o.id;
-      document.getElementById('form-title').innerHTML = `<span class="w-2.5 h-6 rounded-full bg-amber-500"></span><span>تعديل الأوردر ${o.id}</span>`;
-      document.getElementById('cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('save-order-btn').textContent = '💾 حفظ التعديلات';
-
-      document.getElementById('cust-name').value = o.name;
-      document.getElementById('cust-phone1').value = o.phone1;
-      document.getElementById('cust-phone2').value = o.phone2 || '';
-      document.getElementById('cust-gov').value = o.gov;
-      document.getElementById('order-status').value = o.status;
-      document.getElementById('cust-address').value = o.address;
-      document.getElementById('order-cod').value = o.cod;
-      document.getElementById('order-shipping').value = o.shipping;
-      document.getElementById('order-net').value = o.net;
-      document.getElementById('order-notes').value = o.notes || '';
-
-      const container = document.getElementById('order-items-container');
-      container.innerHTML = '';
-      (o.items || []).forEach(it => addOrderItemRow(it.sku, it.qty, it.color));
-      checkLiveDuplicatePhone();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function resetOrderForm() {
-      document.getElementById('order-form').reset();
-      document.getElementById('edit-order-id').value = '';
-      document.getElementById('smart-paste-box').value = '';
-      document.getElementById('order-shipping').value = 75;
-      document.getElementById('form-title').innerHTML = `<span class="w-2.5 h-6 rounded-full bg-indigo-600"></span><span>تسجيل أوردر جديد</span>`;
-      document.getElementById('cancel-edit-btn').classList.add('hidden');
-      document.getElementById('save-order-btn').textContent = '✓ حفظ الأوردر في السيستم';
-      document.getElementById('live-duplicate-warning').classList.add('hidden');
-      const container = document.getElementById('order-items-container');
-      container.innerHTML = '';
-      addOrderItemRow();
-      recalcPriceFromItems();
-    }
-
-    async function deleteOrder(id) {
-      orders = orders.filter(o => o.id !== id);
-      selectedOrderIds.delete(id);
-      await persistData(true);
-      showToast(`تم حذف الأوردر ${id}`, 'info');
-    }
-
-    async function updateSingleOrderStatus(id, newStatus) {
-      const o = orders.find(ord => ord.id === id);
-      if (o) {
-        o.status = newStatus;
-        await persistData(true);
-        showToast(`تم تغيير حالة ${id} إلى "${newStatus}"`, 'success');
-      }
-    }
-
-    async function markAllInProdAsReady() {
-      let count = 0;
-      orders.forEach(o => {
-        if (o.status === 'قيد التصنيع') {
-          o.status = 'جاهز للشحن';
-          count++;
-        }
-      });
-      if (count === 0) {
-        showToast('لا توجد أوردرات بحالة "قيد التصنيع" حالياً', 'info');
-        return;
-      }
-      await persistData(true);
-      showToast(`تم تحويل ${count} أوردر إلى "جاهز للشحن" 📦`, 'success');
-    }
-
-    async function restoreDefault14Orders() {
-      orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-      selectedOrderIds.clear();
-      await persistData(true);
-      showToast('تمت استعادة الـ 22 أوردر والمنتجات الافتراضية بنجاح 🔄', 'success');
-    }
-
-    // ==================== ORDERS TABLE RENDERING ====================
-    function setOrderFilter(filter) {
-      currentFilter = filter;
-      document.querySelectorAll('.filter-pill').forEach(btn => {
-        if (btn.id === `filter-${filter}`) {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white';
-        } else if (btn.id === 'filter-duplicates') {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
-        } else {
-          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
-        }
-      });
-      renderOrdersTable();
-    }
-
-    function toggleSelectOrder(id, checked) {
-      if (checked) selectedOrderIds.add(id);
-      else selectedOrderIds.delete(id);
-      updateBulkBar();
-    }
-
-    function toggleSelectAll(masterCheckbox) {
-      document.querySelectorAll('.row-checkbox').forEach(cb => {
-        cb.checked = masterCheckbox.checked;
-        if (masterCheckbox.checked) selectedOrderIds.add(cb.value);
-        else selectedOrderIds.delete(cb.value);
-      });
-      updateBulkBar();
-    }
-
-    function updateBulkBar() {
-      const bar = document.getElementById('bulk-bar');
-      document.getElementById('selected-count').textContent = selectedOrderIds.size;
-      if (selectedOrderIds.size > 0) bar.classList.remove('hidden');
-      else bar.classList.add('hidden');
-    }
-
-    async function bulkUpdateStatus(status) {
-      orders.forEach(o => {
-        if (selectedOrderIds.has(o.id)) o.status = status;
-      });
-      selectedOrderIds.clear();
-      await persistData(true);
-      showToast(`تم تحديث حالة الأوردرات المحددة إلى "${status}"`, 'success');
-    }
-
-    async function bulkDeleteOrders() {
-      orders = orders.filter(o => !selectedOrderIds.has(o.id));
-      selectedOrderIds.clear();
-      await persistData(true);
-      showToast('تم حذف الأوردرات المحددة', 'info');
-    }
-
-    function getStatusBadgeClass(status) {
-      if (status === 'قيد التصنيع') return 'bg-amber-100 text-amber-900 border-amber-300';
-      if (status === 'جاهز للشحن') return 'bg-emerald-100 text-emerald-900 border-emerald-300';
-      if (status === 'تم الشحن') return 'bg-indigo-100 text-indigo-900 border-indigo-300';
-      return 'bg-rose-100 text-rose-900 border-rose-300';
+      document.getElementById("statOrders").textContent = totalOrders;
+      document.getElementById("statRevenue").textContent = totalRevenue.toLocaleString("ar-EG");
+      document.getElementById("statUnits").textContent = totalUnits;
     }
 
     function renderOrdersTable() {
-      const tbody = document.getElementById('orders-tbody');
-      const query = toWesternDigits(document.getElementById('search-orders').value).toLowerCase().trim();
-      const phoneMap = getDuplicatePhoneMap();
+      const tbody = document.getElementById("ordersTableBody");
+      tbody.innerHTML = "";
 
-      let dupOrdersCount = 0;
-      orders.forEach(o => {
-        if (getOrderDuplicatePeers(o, phoneMap).length > 0) dupOrdersCount++;
-      });
-      document.getElementById('duplicate-orders-badge').textContent = dupOrdersCount;
-
-      const filtered = orders.filter(o => {
-        const peers = getOrderDuplicatePeers(o, phoneMap);
-        if (currentFilter === 'duplicates' && peers.length === 0) return false;
-        if (currentFilter !== 'all' && currentFilter !== 'duplicates' && o.status !== currentFilter) return false;
-
-        if (!query) return true;
-        const itemsText = (o.items || []).map(it => {
-          const p = products.find(pr => pr.sku === it.sku);
-          return p ? p.name : it.sku;
-        }).join(' ');
-        const haystack = `${o.id} ${o.name} ${o.phone1} ${o.phone2} ${o.gov} ${o.address} ${itemsText} ${o.notes} ${o.cod} ${o.net}`.toLowerCase();
-        return haystack.includes(query);
-      });
-
-      document.getElementById('filtered-count').textContent = filtered.length;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">لا توجد أوردرات مطابقة للبحث أو الفلتر الحالي</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(o => {
-        const peers = getOrderDuplicatePeers(o, phoneMap);
-        const isDup = peers.length > 0;
-        const itemsHtml = (o.items || []).map(it => {
-          const prod = products.find(p => p.sku === it.sku);
-          const title = prod ? prod.name : it.sku;
-          return `<div class="font-bold text-slate-800">• ${it.qty} × ${title} <span class="text-slate-500 font-normal">(${it.color})</span></div>`;
-        }).join('');
-
-        return `
-          <tr class="hover:bg-slate-50/90 transition ${isDup ? 'bg-rose-50/40' : ''}">
-            <td class="p-2.5 text-center align-top">
-              <input type="checkbox" value="${o.id}" ${selectedOrderIds.has(o.id) ? 'checked' : ''} onchange="toggleSelectOrder('${o.id}', this.checked)" class="row-checkbox rounded border-slate-300 mt-1" />
-            </td>
-            <td class="p-2.5 align-top space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-200 text-slate-800">${o.id}</span>
-                <span class="font-extrabold text-slate-900">${o.name}</span>
-                ${isDup ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">⚠️ رقم مكرر</span>` : ''}
-              </div>
-              <div class="text-xs text-slate-600 font-mono" dir="ltr" style="text-align:right">
-                📞 ${o.phone1} ${o.phone2 ? ` / ${o.phone2}` : ''}
-              </div>
-              ${isDup ? `
-                <div>
-                  <button type="button" onclick="filterByPhone('${o.phone1}')" class="text-[11px] font-extrabold text-rose-700 bg-rose-100 hover:bg-rose-200 border border-rose-300 px-2 py-0.5 rounded-lg transition">
-                    ⚠️ مسجل مسبقاً في: ${peers.join(' , ')}
-                  </button>
-                </div>
-              ` : ''}
-              <div class="text-[11px] text-slate-500">
-                <strong class="text-indigo-700">${o.gov}:</strong> ${o.address}
-              </div>
-            </td>
-            <td class="p-2.5 align-top text-xs space-y-1">
-              ${itemsHtml}
-              ${o.notes ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 inline-block">📝 ${o.notes}</div>` : ''}
-            </td>
-            <td class="p-2.5 align-top text-xs whitespace-nowrap space-y-0.5">
-              <div class="font-black text-slate-900">${formatCurrency(o.cod)} ج.م</div>
-              <div class="text-[11px] text-emerald-700 font-bold">صافي: ${formatCurrency(o.net)} ج.م</div>
-              <div class="text-[10px] text-slate-400">شحن: ${formatCurrency(o.shipping)} ج.م</div>
-            </td>
-            <td class="p-2.5 align-top">
-              <select onchange="updateSingleOrderStatus('${o.id}', this.value)" class="rounded-lg border px-2 py-1 text-xs font-extrabold outline-none ${getStatusBadgeClass(o.status)}">
-                <option value="قيد التصنيع" ${o.status === 'قيد التصنيع' ? 'selected' : ''}>🔨 قيد التصنيع</option>
-                <option value="جاهز للشحن" ${o.status === 'جاهز للشحن' ? 'selected' : ''}>📦 جاهز للشحن</option>
-                <option value="تم الشحن" ${o.status === 'تم الشحن' ? 'selected' : ''}>🚚 تم الشحن</option>
-                <option value="مرتجع" ${o.status === 'مرتجع' ? 'selected' : ''}>↩️ مرتجع</option>
-              </select>
-            </td>
-            <td class="p-2.5 align-top text-center whitespace-nowrap">
-              <div class="flex items-center justify-center gap-1">
-                <button onclick="editOrder('${o.id}')" title="تعديل" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">تعديل</button>
-                <button onclick="deleteOrder('${o.id}')" title="حذف" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">حذف</button>
-              </div>
-            </td>
-          </tr>
+      state.orders.forEach((o, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${escapeHtml(o.customer)}</td>
+          <td>${escapeHtml(o.phone)}</td>
+          <td>${escapeHtml(o.address)}</td>
+          <td><span class="badge badge-new">${escapeHtml(o.product)}</span></td>
+          <td>${Number(o.qty || 1)}</td>
+          <td>${Number(o.price || 0)} ج</td>
+          <td>${escapeHtml(o.notes || "")}</td>
+          <td>${o.isDuplicate ? '<span class="badge badge-dup">مكرر</span>' : '<span class="badge badge-ok">جديد</span>'}</td>
+          <td><button class="btn-danger" onclick="deleteOrder('${o.id}')">حذف</button></td>
         `;
-      }).join('');
+        tbody.appendChild(tr);
+      });
     }
 
-    // ==================== PRODUCTION & BOM AGGREGATION ====================
-    function renderProductionView() {
-      const inProdOrders = orders.filter(o => o.status === 'قيد التصنيع');
-      const itemsAgg = {};
-      const materialsAgg = {};
-      let totalPieces = 0;
+    function renderWorkOrdersTable() {
+      const tbody = document.getElementById("workOrdersTableBody");
+      tbody.innerHTML = "";
 
-      inProdOrders.forEach(o => {
-        (o.items || []).forEach(it => {
-          const prod = products.find(p => p.sku === it.sku) || { sku: it.sku, name: it.sku, materials: [] };
-          const key = `${it.sku}__${it.color}`;
-          if (!itemsAgg[key]) {
-            itemsAgg[key] = { sku: it.sku, name: prod.name, color: it.color, qty: 0, orderIds: [] };
-          }
-          itemsAgg[key].qty += Number(it.qty) || 1;
-          itemsAgg[key].orderIds.push(o.id);
-          totalPieces += Number(it.qty) || 1;
+      const grouped = {};
+      state.orders.forEach((o) => {
+        const name = o.product || "منتج عام";
+        const prodObj = state.products.find((p) => p.name === name);
+        const category = prodObj ? prodObj.category : "عام";
 
-          (prod.materials || []).forEach(mat => {
-            const mKey = `${mat.name}__${mat.unit}`;
-            if (!materialsAgg[mKey]) {
-              materialsAgg[mKey] = { name: mat.name, qty: 0, unit: mat.unit };
-            }
-            materialsAgg[mKey].qty += (Number(mat.qty) || 1) * (Number(it.qty) || 1);
-          });
-        });
+        if (!grouped[name]) {
+          grouped[name] = { product: name, category, totalQty: 0, orderCount: 0 };
+        }
+        grouped[name].totalQty += Number(o.qty || 1);
+        grouped[name].orderCount += 1;
       });
 
-      document.getElementById('prod-total-units-badge').textContent = `${totalPieces} قطعة`;
-      document.getElementById('print-date-line').textContent = `تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} — عدد الأوردرات: ${inProdOrders.length}`;
-
-      const itemsTbody = document.getElementById('production-items-tbody');
-      const itemRows = Object.values(itemsAgg);
-      if (itemRows.length === 0) {
-        itemsTbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لا توجد أوردرات قيد التصنيع حالياً</td></tr>`;
-      } else {
-        itemsTbody.innerHTML = itemRows.map(r => `
-          <tr>
-            <td class="p-2.5 font-extrabold text-slate-900">${r.name}</td>
-            <td class="p-2.5 text-slate-700">${r.color}</td>
-            <td class="p-2.5 text-center"><span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-black">${r.qty}</span></td>
-            <td class="p-2.5 text-xs font-mono text-slate-500">${[...new Set(r.orderIds)].join(', ')}</td>
-          </tr>
-        `).join('');
-      }
-
-      const matTbody = document.getElementById('production-materials-tbody');
-      const matRows = Object.values(materialsAgg);
-      if (matRows.length === 0) {
-        matTbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 font-bold">لا توجد خامات مطلوبة</td></tr>`;
-      } else {
-        matTbody.innerHTML = matRows.map(m => `
-          <tr>
-            <td class="p-2.5 font-bold text-slate-800">${m.name}</td>
-            <td class="p-2.5 text-center font-black text-indigo-700">${m.qty}</td>
-            <td class="p-2.5 text-slate-500 text-xs">${m.unit}</td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    // ==================== SHIPPING EXPORT ====================
-    function getShippingOrdersList() {
-      const scope = document.getElementById('shipping-scope-select').value;
-      if (scope === 'ready') return orders.filter(o => o.status === 'جاهز للشحن');
-      return orders.filter(o => o.status !== 'مرتجع' && o.status !== 'تم الشحن');
-    }
-
-    function getOrderTotalPieces(order) {
-      const sum = (order.items || []).reduce((acc, it) => acc + (Number(it.qty) || 1), 0);
-      return Math.max(1, sum);
-    }
-
-    function mapOrderToCourierRow(order, courier) {
-      const desc = (order.items || []).map(it => {
-        const p = products.find(pr => pr.sku === it.sku);
-        return `${it.qty} × ${p ? p.name : it.sku} (${it.color})`;
-      }).join(' + ');
-
-      if (courier === 'mylerz') {
-        const isPrepaid = /فودافون\s*كاش|مدفوع/i.test(order.notes || '');
-        return {
-          'Customer Name': order.name,
-          'Customer Type': 'INDIVIDUAL',
-          'Mobile No': order.phone1,
-          'Secondary Mobile': order.phone2 || '',
-          'City': order.gov,
-          'Street Address': order.address,
-          'Service Category': 'توصيل',
-          'Service Type': 'من الباب إلى الباب',
-          'Service': 'اليوم التالى',
-          'Package Description': desc,
-          'Weight (kg)': MYLERZ_FIXED_WEIGHT_KG,
-          'Payment Type': isPrepaid ? 'PPD' : 'COD',
-          'COD Value': isPrepaid ? 0 : order.cod,
-          'Pieces': getOrderTotalPieces(order),
-          'Merchant Reference': order.id,
-          'Special Notes': order.notes || ''
-        };
-      }
-      if (courier === 'bosta') {
-        return {
-          'Full Name': order.name,
-          'Phone': order.phone1,
-          'Second Phone': order.phone2 || '',
-          'City': order.gov,
-          'Address': order.address,
-          'COD Amount': order.cod,
-          'Description': desc + (order.notes ? ` - ${order.notes}` : ''),
-          'Order Reference': order.id,
-          'Allow Open Package': 'Yes'
-        };
-      }
-      if (courier === 'flexship') {
-        return {
-          'Receiver Name': order.name,
-          'Mobile 1': order.phone1,
-          'Mobile 2': order.phone2 || '',
-          'Governorate': order.gov,
-          'Street Address': order.address,
-          'COD': order.cod,
-          'Content': desc + (order.notes ? ` - ${order.notes}` : ''),
-          'Reference': order.id
-        };
-      }
-      if (courier === 'aramex') {
-        return {
-          'Consignee Name': order.name,
-          'Consignee Phone': order.phone1,
-          'Consignee Cell': order.phone2 || '',
-          'Destination City': order.gov,
-          'Consignee Address': order.address,
-          'COD Amount': order.cod,
-          'Goods Description': desc + (order.notes ? ` - ${order.notes}` : ''),
-          'Shipper Reference': order.id
-        };
-      }
-      return {
-        'رقم الأوردر': order.id,
-        'اسم العميل': order.name,
-        'موبايل 1': order.phone1,
-        'موبايل 2': order.phone2 || '',
-        'المحافظة': order.gov,
-        'العنوان': order.address,
-        'محتوى الشحنة': desc + (order.notes ? ` - ${order.notes}` : ''),
-        'إجمالي التحصيل': order.cod
-      };
-    }
-
-    function renderShippingPreview() {
-      const courier = document.getElementById('courier-select').value;
-      const list = getShippingOrdersList();
-      const phoneMap = getDuplicatePhoneMap();
-      document.getElementById('shipping-rows-count').textContent = list.length;
-
-      const thead = document.getElementById('shipping-thead');
-      const tbody = document.getElementById('shipping-tbody');
-
-      if (list.length === 0) {
-        thead.innerHTML = '';
-        tbody.innerHTML = `<tr><td class="p-8 text-center text-slate-400 font-bold">لا توجد أوردرات جاهزة للشحن حالياً. حوّل الأوردرات من تبويب الأوردرات أو اختر "كل الأوردرات النشطة" للمعاينة.</td></tr>`;
-        return;
-      }
-
-      const mappedRows = list.map(o => ({ raw: o, row: mapOrderToCourierRow(o, courier) }));
-      const headers = Object.keys(mappedRows[0].row);
-
-      thead.innerHTML = `<tr><th class="p-2.5">تنبيه</th>${headers.map(h => `<th class="p-2.5 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
-      tbody.innerHTML = mappedRows.map(({ raw, row }) => {
-        const peers = getOrderDuplicatePeers(raw, phoneMap);
-        return `
-          <tr class="hover:bg-slate-50 ${peers.length ? 'bg-rose-50/50' : ''}">
-            <td class="p-2.5 whitespace-nowrap">
-              ${peers.length ? `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ مكرر (${peers.join(',')})</span>` : `<span class="text-emerald-600 font-bold">✓</span>`}
-            </td>
-            ${headers.map(h => `<td class="p-2.5 whitespace-nowrap">${row[h]}</td>`).join('')}
-          </tr>
+      Object.values(grouped).forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(item.product)}</strong></td>
+          <td>${escapeHtml(item.category)}</td>
+          <td>${item.totalQty}</td>
+          <td>${item.orderCount}</td>
         `;
-      }).join('');
-    }
-
-    function exportShippingSheet(format) {
-      const courier = document.getElementById('courier-select').value;
-      const list = getShippingOrdersList();
-      if (list.length === 0) {
-        showToast('لا توجد شحنات لتصديرها في النطاق المحدد', 'warning');
-        return;
-      }
-      const rows = list.map(o => mapOrderToCourierRow(o, courier));
-      const fileName = `MR_Factory_${courier.toUpperCase()}_${new Date().toISOString().slice(0, 10)}`;
-
-      if (format === 'csv') {
-        const headers = Object.keys(rows[0]);
-        const csvLines = [
-          headers.join(','),
-          ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
-        ];
-        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${fileName}.csv`;
-        a.click();
-        showToast(`تم تحميل ملف ${fileName}.csv بنجاح`, 'success');
-        return;
-      }
-
-      if (typeof XLSX !== 'undefined') {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Shipping');
-        XLSX.writeFile(wb, `${fileName}.xlsx`);
-        showToast(`تم تحميل ملف Excel (${fileName}.xlsx) بنجاح 📥`, 'success');
-      } else {
-        const headers = Object.keys(rows[0]);
-        const tableHtml = `<html dir="rtl"><meta charset="UTF-8"><body><table border="1"><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${headers.map(h => `<td>${r[h]}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
-        const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${fileName}.xls`;
-        a.click();
-        showToast(`تم تحميل ملف Excel (${fileName}.xls) بنجاح 📥`, 'success');
-      }
-    }
-
-    async function markReadyAsShipped() {
-      let count = 0;
-      orders.forEach(o => {
-        if (o.status === 'جاهز للشحن') {
-          o.status = 'تم الشحن';
-          count++;
-        }
+        tbody.appendChild(tr);
       });
-      if (count === 0) {
-        showToast('لا توجد أوردرات بحالة "جاهز للشحن" لترحيلها', 'info');
-        return;
-      }
-      await persistData(true);
-      showToast(`تم ترحيل ${count} شحنة إلى "تم الشحن" 🚚`, 'success');
     }
 
-    // ==================== CATALOG & BOM MANAGEMENT ====================
-    async function saveProduct(e) {
-      e.preventDefault();
-      const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
-      const name = document.getElementById('prod-name').value.trim();
-      const price = Number(document.getElementById('prod-price').value) || 0;
-      const matRaw = document.getElementById('prod-materials').value.split('+').map(s => s.trim()).filter(Boolean);
-      const materials = matRaw.map(m => ({ name: m, qty: 1, unit: 'وحدة' }));
+    function renderShippingTable() {
+      const tbody = document.getElementById("shippingTableBody");
+      tbody.innerHTML = "";
 
-      const idx = products.findIndex(p => p.sku === sku);
-      if (idx !== -1) products[idx] = { sku, name, price, materials };
-      else products.push({ sku, name, price, materials });
-
-      document.getElementById('product-form').reset();
-      await persistData(true);
-      showToast(`تم حفظ المنتج ${name} في دليل مصنع M.R`, 'success');
-    }
-
-    function renderCatalogView() {
-      const grid = document.getElementById('catalog-grid');
-      grid.innerHTML = products.map(p => `
-        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/70 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">${p.sku}</span>
-            <span class="font-black text-emerald-700 text-sm">${formatCurrency(p.price)} ج.م</span>
-          </div>
-          <div class="font-extrabold text-slate-900 text-sm">${p.name}</div>
-          <div class="text-xs text-slate-600 space-y-0.5 pt-1 border-t border-slate-200">
-            <div class="font-bold text-slate-700">مكونات الخامات للقطعة:</div>
-            ${(p.materials || []).map(m => `<div>• ${m.name} (${m.qty} ${m.unit})</div>`).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // ==================== NAVIGATION & KPI UPDATES ====================
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        if (btn.id === `tab-btn-${tabName}`) {
-          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow';
-        } else {
-          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60';
-        }
+      state.orders.forEach((o) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(o.customer)}</td>
+          <td>${escapeHtml(o.phone)}</td>
+          <td>${escapeHtml(o.address)}</td>
+          <td>${escapeHtml(o.product)} (${Number(o.qty || 1)})</td>
+          <td>${Number(o.price || 0)}</td>
+          <td>${FIXED_PACKAGE_WEIGHT_KG} كجم</td>
+        `;
+        tbody.appendChild(tr);
       });
-
-      if (tabName === 'production') renderProductionView();
-      if (tabName === 'shipping') renderShippingPreview();
-      if (tabName === 'catalog') renderCatalogView();
     }
 
-    function updateKPIsAndBadges() {
-      const inProd = orders.filter(o => o.status === 'قيد التصنيع');
-      const readyShip = orders.filter(o => o.status === 'جاهز للشحن');
-      const totalCod = orders.reduce((s, o) => s + (Number(o.cod) || 0), 0);
-      const totalShip = orders.reduce((s, o) => s + (Number(o.shipping) || 0), 0);
-      const totalNet = orders.reduce((s, o) => s + (Number(o.net) || 0), 0);
-      const totalPieces = orders.reduce((s, o) => {
-        return s + (o.items || []).reduce((acc, it) => it.sku !== 'HK-01' ? acc + (Number(it.qty) || 1) : acc, 0);
-      }, 0);
+    function renderProductsTable() {
+      const tbody = document.getElementById("productsTableBody");
+      tbody.innerHTML = "";
 
-      document.getElementById('kpi-total-orders').textContent = orders.length;
-      document.getElementById('kpi-total-pieces').textContent = `${totalPieces} قطعة أساسية`;
-      document.getElementById('kpi-in-prod').textContent = inProd.length;
-      document.getElementById('kpi-ready-ship').textContent = readyShip.length;
-      document.getElementById('kpi-total-cod').textContent = `${formatCurrency(totalCod)} ج.م`;
-      document.getElementById('kpi-total-shipping').textContent = `إجمالي الشحن: ${formatCurrency(totalShip)} ج.م`;
-      document.getElementById('kpi-total-net').textContent = `${formatCurrency(totalNet)} ج.م`;
-
-      document.getElementById('badge-orders-count').textContent = orders.length;
-      document.getElementById('badge-production-count').textContent = inProd.length;
-      document.getElementById('badge-shipping-count').textContent = readyShip.length;
-      document.getElementById('badge-catalog-count').textContent = products.length;
+      state.products.forEach((p) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td>${Number(p.defaultPrice || 0)} ج</td>
+          <td>${escapeHtml(p.category || "")}</td>
+          <td>${escapeHtml((p.keywords || []).join("، "))}</td>
+          <td><button class="btn-danger" onclick="deleteProduct('${p.id}')">حذف</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
 
-    function refreshAllViews() {
-      updateKPIsAndBadges();
+    function renderAll() {
+      renderProductSelect();
+      renderStats();
       renderOrdersTable();
-      renderProductionView();
-      renderShippingPreview();
-      renderCatalogView();
-      updateBulkBar();
+      renderWorkOrdersTable();
+      renderShippingTable();
+      renderProductsTable();
     }
 
-    // ==================== BOOTSTRAP ====================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadInitialData();
-      populateGovernorates();
-      resetOrderForm();
-      refreshAllViews();
-      startRealtimeListeners();
+    function deleteOrder(id) {
+      state.orders = state.orders.filter((o) => o.id !== id);
+      saveState();
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter((p) => p.id !== id);
+      saveState();
+    }
+
+    function exportShippingCsv() {
+      const headers = ["الاسم", "الهاتف", "العنوان", "المنتج والكمية", "المبلغ المطلوب تحصيله", "الوزن (كجم)"];
+      const rows = state.orders.map((o) => [
+        o.customer,
+        o.phone,
+        o.address,
+        `${o.product} (${Number(o.qty || 1)})`,
+        Number(o.price || 0),
+        FIXED_PACKAGE_WEIGHT_KG
+      ]);
+
+      const csvContent = "\uFEFF" + [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell || "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mr-factory-shipping-manifest.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // أحداث الواجهة والتبويبات
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
     });
+
+    document.getElementById("parseBulkBtn").addEventListener("click", () => {
+      const txt = document.getElementById("bulkOrdersInput").value.trim();
+      if (!txt) return alert("يرجى لصق نص الطلبات أولاً.");
+      parseBulkBlocks(txt);
+    });
+
+    document.getElementById("fillSampleBtn").addEventListener("click", () => {
+      document.getElementById("bulkOrdersInput").value =
+`أسماء صلاح الدين الصباغ
+01229117730
+كفر الشيخ مركز قلين البلد بجوار مدرسة الشهيد أبو هنطش
+
+منشر اسود بالحبال ومسامير التثبيت
+الاجمالي 435 ج بالشحن والحبال
+ ومسامير التثبيت`;
+    });
+
+    document.getElementById("addSingleOrderBtn").addEventListener("click", () => {
+      const customer = document.getElementById("orderCustomer").value.trim() || "عميل";
+      const phone = document.getElementById("orderPhone").value.trim();
+      const address = document.getElementById("orderAddress").value.trim();
+      const product = document.getElementById("orderProduct").value;
+      const qty = Math.max(1, Number(document.getElementById("orderQty").value || 1));
+      const price = Number(document.getElementById("orderPrice").value || 0);
+      const notes = document.getElementById("orderNotes").value.trim();
+
+      const normPhone = normalizePhone(phone);
+      const isDuplicate = normPhone
+        ? state.orders.some((o) => normalizePhone(o.phone) === normPhone)
+        : false;
+
+      state.orders.unshift({
+        id: "ORD-" + Date.now(),
+        customer,
+        phone,
+        address,
+        product,
+        qty,
+        price,
+        notes,
+        isDuplicate
+      });
+
+      document.getElementById("orderCustomer").value = "";
+      document.getElementById("orderPhone").value = "";
+      document.getElementById("orderAddress").value = "";
+      document.getElementById("orderNotes").value = "";
+      saveState();
+    });
+
+    document.getElementById("addProductBtn").addEventListener("click", () => {
+      const name = document.getElementById("newProdName").value.trim();
+      const defaultPrice = Number(document.getElementById("newProdPrice").value || 0);
+      const category = document.getElementById("newProdCategory").value.trim() || name;
+      const keywords = document
+        .getElementById("newProdKeywords")
+        .value.split(",")
+        .map((k) => k.trim())
+        .filter(Boolean);
+
+      if (!name) return alert("يرجى إدخال اسم المنتج.");
+
+      state.products.push({
+        id: "prod-" + Date.now(),
+        name,
+        defaultPrice,
+        category,
+        keywords: keywords.length > 0 ? keywords : [name]
+      });
+
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdPrice").value = "0";
+      document.getElementById("newProdCategory").value = "";
+      document.getElementById("newProdKeywords").value = "";
+      saveState();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", exportShippingCsv);
+
+    window.deleteOrder = deleteOrder;
+    window.deleteProduct = deleteProduct;
+
+    loadInitialState();
   </script>
 </body>
 </html>
