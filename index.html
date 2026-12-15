@@ -407,12 +407,12 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">استخراج شيت الرفع على شركة الشحن</h2>
-            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر (وزن مايلرز المثبت: 1 كجم)</p>
+            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر (قالب مايلرز الرسمي: 40 عموداً، وزن 1 كجم)</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
-              <option value="mylerz">مايلرز (Mylerz — وزن 1 كجم)</option>
+              <option value="mylerz">مايلرز (Mylerz Template — 40 عمود، وزن 1 كجم)</option>
               <option value="bosta">بوسطة (Bosta)</option>
               <option value="flexship">فليكس شيب (FlexShip)</option>
               <option value="aramex">أرامكس (Aramex)</option>
@@ -435,4 +435,170 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <span class="text-xs font-bold text-slate-700">عدد البوالص المعروضة للتصدير: <strong id="shipping-rows-count" class="text-indigo-700">0</strong> بوليصة</span>
-          <button onclick="markReadyAsShipped
+          <button onclick="markReadyAsShipped()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+            🚚 ترحيل الجاهز إلى "تم الشحن" بعد التصدير
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-right border-collapse">
+            <thead id="shipping-thead" class="bg-slate-100 border-b border-slate-200 text-xs font-extrabold text-slate-700"></thead>
+            <tbody id="shipping-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRODUCT CATALOG & BOM ==================== -->
+    <section id="tab-catalog" class="tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">إضافة / تعديل منتج في الدليل</h2>
+        <form id="product-form" onsubmit="saveProduct(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">كود الصنف (SKU) *</label>
+            <input type="text" id="prod-sku" required placeholder="مثال: HLD-5070-S" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم المنتج *</label>
+            <input type="text" id="prod-name" required placeholder="مثال: حامل معدني 50×70 مصمط" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">سعر المنتج الصافي الافتراضي (بدون شحن) *</label>
+            <input type="number" id="prod-price" required min="0" placeholder="700" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">خامات التصنيع للقطعة الواحدة (افصل بـ +)</label>
+            <input type="text" id="prod-materials" required placeholder="صاج مصمط 50×70 + دهان إلكتروستاتيك + مسامير تثبيت + كرتونة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+            حفظ المنتج في الدليل
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">دليل منتجات مصنع M.R ومعادلات الخامات</h2>
+        <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CLOUD SYNC & EMPLOYEE LINK MODAL ==================== -->
+  <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-black">☁️ المزامنة السحابية وربط الأجهزة — مصنع M.R</h3>
+          <p class="text-xs text-slate-400">مزامنة لحظية مزدوجة عبر Firebase Realtime Database</p>
+        </div>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div id="cloud-modal-status-banner" class="rounded-xl p-3 border text-xs font-bold bg-slate-50 border-slate-200 text-slate-700">
+          الحالة: محفوظ محلياً على هذا الجهاز فقط
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رابط قاعدة بيانات Firebase Realtime Database URL</label>
+            <input type="url" id="fb-db-url" dir="ltr" placeholder="https://mr-factory-default-rtdb.firebaseio.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <p class="text-[11px] text-slate-500 mt-1">يجب أن ينتهي الرابط بـ <code class="font-mono bg-slate-100 px-1 rounded">.firebaseio.com</code> أو <code class="font-mono bg-slate-100 px-1 rounded">.firebasedatabase.app</code></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">كود غرفة المصنع المشترك (Room ID)</label>
+            <input type="text" id="fb-room-id" dir="ltr" value="MR-FACTORY-MAIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="saveCloudConfig()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+              ✓ حفظ وتفعيل الاتصال
+            </button>
+            <button type="button" onclick="disconnectCloud()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition">
+              إيقاف الربط السحابي
+            </button>
+          </div>
+
+          <!-- Explicit Push / Pull Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="manualPushToCloud()" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs transition">
+              ⬆️ رفع بيانات هذا الجهاز للسحابة الآن
+            </button>
+            <button type="button" onclick="manualPullFromCloud()" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition">
+              ⬇️ سحب أحدث البيانات من السحابة
+            </button>
+          </div>
+        </div>
+
+        <!-- Copy Ready Employee Link -->
+        <div class="border-t border-slate-200 pt-4 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">مشاركة السيستم مع فريق المبيعات والإنتاج:</div>
+          <button type="button" onclick="copyEmployeeReadyLink()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
+            <span>🔗 نسخ رابط الموظفين الجاهز (متصل تلقائياً)</span>
+          </button>
+          <p class="text-[11px] text-slate-500">يحتوي الرابط على إعدادات الاتصال السحابي (<code class="font-mono">?fb=...&room=...</code>) ليفتح عند الموظف ويجلب الأوردرات السحابية فوراً.</p>
+        </div>
+
+        <!-- Offline JSON Backup / Import -->
+        <div class="border-t border-slate-200 pt-4 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">نقل سريع بالملفات (WhatsApp JSON Backup):</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+              📥 تصدير ملف البيانات (.json)
+            </button>
+            <label class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center cursor-pointer transition">
+              📤 استيراد ملف (.json)
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONSTANTS & PRE-LOADED DATA ====================
+    const STORAGE_KEYS = {
+      ORDERS: 'mr_factory_v10_orders',
+      PRODUCTS: 'mr_factory_v10_products',
+      CLOUD: 'mr_factory_v10_cloud',
+    };
+
+    const MYLERZ_FIXED_WEIGHT_KG = 1;
+
+    const MYLERZ_TEMPLATE_COLUMNS = [
+      'Package_Serial', 'Description', 'Total_Weight', 'Service', 'Service_Type',
+      'Service_Category', 'Payment_Type', 'COD_Value', 'Quantity', 'Weight',
+      'Dimensions', 'Item_Category', 'Item_Special_Notes', 'Customer_Code', 'Customer_Name',
+      'Mobile_No', 'Mobile_No2', 'Company_Name', 'Building_No', 'Street',
+      'Floor_No', 'Apartment_No', 'City', 'Neighborhood', 'District',
+      'Address_Category', 'Package_Ref. Number', 'Package_Ref. Number2', 'Piece_Ref. Number',
+      'Fulfillment', 'Allow_To_Open_Package', 'Value_Of_Goods', 'Service_Sub_Category',
+      'ApplyVerification', 'Verification_Type', 'OTP', 'National_Id', 'Is_Exchange_Package',
+      'CheckAmountExchange', 'SubMerchantCode'
+    ];
+
+    const MYLERZ_CITY_MAP = {
+      'القاهرة': 'Cairo',
+      'الجيزة': 'Giza',
+      'الإسكندرية': 'Alexandria',
+      'البحيرة': 'Beheira',
+      'الدقهلية': 'Dakahlia',
+      'دمياط': 'Damietta',
+      'الغربية': 'Gharbia',
+      'الإسماعيلية': 'Ismailia',
+      'كفر الشيخ': 'Kafr El Sheikh',
+      'المنوفية': 'Monufia',
+      'بورسعيد': 'Port Said',
+      'القليوبية': 'Qalyubia',
+      'الشرقية': 'Sharqia',
+      'السويس': 'Suez',
+      'أسيوط': 'Asyut',
+      'أسوان': 'Aswan',
+      'بني سويف': 'Beni Suef',
+      'الفيوم': 'Faiyum',
+      'الأقصر': 'Luxor',
+      'مطروح': 'Matruh',
+      'المنيا': 'Minya
