@@ -3,984 +3,436 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة مصنع M.R — الطلبات والتشغيل والشحن</title>
+  <title>مصنع M.R — نظام إدارة الأوردرات والتصنيع والشحن</title>
+
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel/CSV Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #111827;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #f59e0b;
-      --accent-dark: #b45309;
-      --success: #10b981;
-      --danger: #ef4444;
-      --border: #334155;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-    }
-
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-
-    header {
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 800;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 1.1rem;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-
-    .brand small {
-      color: var(--muted);
-      display: block;
-      font-size: 0.85rem;
-    }
-
-    .sync-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--success);
-    }
-
-    .container {
-      max-width: 1320px;
-      margin: 20px auto;
-      padding: 0 16px 40px;
-    }
-
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .tab-btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 10px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-    }
-
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-
-    .card h2, .card h3 {
-      margin-top: 0;
-      margin-bottom: 12px;
-      font-size: 1.08rem;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 0.9rem;
-      color: #e2e8f0;
-      font-weight: 600;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 0.95rem;
-    }
-
-    textarea {
-      min-height: 150px;
-      resize: vertical;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 10px;
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-weight: 700;
-      font-size: 0.92rem;
-    }
-
-    .btn-primary {
-      background: var(--accent);
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #f1f5f9;
       color: #0f172a;
     }
-
-    .btn-primary:hover {
-      background: var(--accent-dark);
-      color: #fff;
+    .flash-autofill {
+      animation: flashHighlight 1.1s ease-out;
     }
-
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
+    @keyframes flashHighlight {
+      0% { background-color: #dbeafe; border-color: #2563eb; }
+      100% { background-color: #ffffff; border-color: #cbd5e1; }
     }
-
-    .btn-success {
-      background: var(--success);
-      color: #06281e;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-      padding: 6px 10px;
-      font-size: 0.82rem;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 6px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    th, td {
-      border-bottom: 1px solid var(--border);
-      padding: 10px 8px;
-      text-align: right;
-      vertical-align: top;
-    }
-
-    th {
-      background: var(--panel-2);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .badge-new {
-      background: rgba(245, 158, 11, 0.2);
-      color: #fbbf24;
-    }
-
-    .badge-dup {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-    }
-
-    .badge-ok {
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .stat-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-
-    .stat-box .num {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 0.85rem;
+    @media print {
+      body * { visibility: hidden; }
+      #printable-production-area, #printable-production-area * { visibility: visible; }
+      #printable-production-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        padding: 16px !important;
+      }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
-<body>
-  <header>
-    <div class="brand">
-      <div class="brand-badge">M.R</div>
-      <div>
-        <h1>نظام إدارة مصنع M.R — مملكتي</h1>
-        <small>إدارة الطلبات، تفريغ واتساب، أوامر التصنيع، وشيتات الشحن</small>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center font-black text-lg tracking-wider shadow-md shrink-0">
+          M.R
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-black tracking-tight">مصنع M.R</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">إدارة الإنتاج والشحن</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">تنظيم الأوردرات، تجميع المطلوب للتصنيع، وتصدير شيتات شركات الشحن</p>
+        </div>
+      </div>
+
+      <!-- Cloud Sync & Backup Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="cloud-status-btn" onclick="openCloudModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition">
+          <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="cloud-status-text">☁️ المزامنة السحابية (محلي)</span>
+        </button>
+
+        <button onclick="exportBackupJSON()" title="تحميل نسخة احتياطية" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span class="hidden md:inline">نسخة احتياطية</span>
+        </button>
       </div>
     </div>
-    <div class="sync-status">
-      <span class="dot" id="syncDot"></span>
-      <span id="syncText">وضع التخزين المحلي (جاهز لربط Firebase)</span>
-    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-800/80 border-t border-slate-700/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1 py-1.5">
+        <button onclick="switchTab('orders')" id="tab-btn-orders" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>الأوردرات والمبيعات</span>
+          <span id="badge-orders-count" class="px-2 py-0.5 text-[11px] rounded-full bg-white/20">22</span>
+        </button>
+
+        <button onclick="switchTab('production')" id="tab-btn-production" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          <span>المطلوب للتصنيع والخامات</span>
+          <span id="badge-production-count" class="px-2 py-0.5 text-[11px] rounded-full bg-amber-500/20 text-amber-300">22</span>
+        </button>
+
+        <button onclick="switchTab('shipping')" id="tab-btn-shipping" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <span>شيت شركة الشحن</span>
+          <span id="badge-shipping-count" class="px-2 py-0.5 text-[11px] rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+        </button>
+
+        <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span>دليل المنتجات والخامات</span>
+          <span id="badge-catalog-count" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-300">9</span>
+        </button>
+      </div>
+    </nav>
   </header>
 
-  <div class="container">
-    <div class="stats">
-      <div class="stat-box">
-        <div class="muted">إجمالي الطلبات</div>
-        <div class="num" id="statOrders">0</div>
-      </div>
-      <div class="stat-box">
-        <div class="muted">إجمالي المبيعات (ج)</div>
-        <div class="num" id="statRevenue">0</div>
-      </div>
-      <div class="stat-box">
-        <div class="muted">إجمالي قطع التشغيل</div>
-        <div class="num" id="statUnits">0</div>
-      </div>
-      <div class="stat-box">
-        <div class="muted">وزن الطرد بالشحن</div>
-        <div class="num">1 كجم</div>
-      </div>
-    </div>
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-5">
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="ordersTab">الطلبات وتفريغ واتساب</button>
-      <button class="tab-btn" data-tab="workOrdersTab">أوامر التصنيع</button>
-      <button class="tab-btn" data-tab="shippingTab">شيت الشحن</button>
-      <button class="tab-btn" data-tab="productsTab">المنتجات والأسعار</button>
-    </div>
+    <!-- Top KPIs -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 no-print">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-bold text-slate-500">إجمالي الأوردرات</div>
+        <div id="kpi-total-orders" class="text-2xl font-black text-slate-900 mt-1">22</div>
+        <div id="kpi-total-pieces" class="text-xs text-indigo-600 font-bold mt-0.5">25 قطعة أساسية</div>
+      </div>
 
-    <!-- تبويب الطلبات -->
-    <section id="ordersTab" class="tab-content active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>تفريغ رسائل الطلبات الجماعية</h2>
-          <p class="muted">الصق رسائل العملاء من واتساب أو ماسنجر، وسيقوم النظام بتحديد المنتج (بما في ذلك <strong>منشر</strong> و<strong>منشر ذكي</strong>) والسعر وكشف أرقام الهواتف المكررة تلقائياً.</p>
-          <textarea id="bulkOrdersInput" placeholder="مثال:
-أسماء صلاح الدين الصباغ
-01229117730
-كفر الشيخ مركز قلين البلد بجوار مدرسة الشهيد أبو هنطش
-منشر اسود بالحبال ومسامير التثبيت
-الاجمالي 435 ج بالشحن والحبال ومسامير التثبيت"></textarea>
-          <div class="actions">
-            <button class="btn-primary" id="parseBulkBtn">تفريغ وإضافة الطلبات</button>
-            <button class="btn-secondary" id="fillSampleBtn">تجربة رسالة منشر</button>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-bold text-slate-500">قيد التصنيع حالياً</div>
+        <div id="kpi-in-prod" class="text-2xl font-black text-amber-600 mt-1">22</div>
+        <div class="text-xs text-slate-400 mt-0.5">أوردر بصالة الإنتاج</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-bold text-slate-500">جاهز للشحن</div>
+        <div id="kpi-ready-ship" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+        <div class="text-xs text-slate-400 mt-0.5">بانتظار البوليصة</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs font-bold text-slate-500">إجمالي التحصيل (شامل الشحن)</div>
+        <div id="kpi-total-cod" class="text-xl sm:text-2xl font-black text-slate-900 mt-1">15,180 ج.م</div>
+        <div id="kpi-total-shipping" class="text-xs text-slate-500 mt-0.5">إجمالي الشحن: 1,575 ج.م</div>
+      </div>
+
+      <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-bold text-emerald-100">صافي المنتجات (بعد الشحن)</div>
+        <div id="kpi-total-net" class="text-xl sm:text-2xl font-black mt-1">13,605 ج.م</div>
+        <div class="text-xs text-emerald-100/90 mt-0.5">صافي قيمة التصنيع</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: ORDERS & ENTRY ==================== -->
+    <section id="tab-orders" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Order Form Column (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 id="form-title" class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-2.5 h-6 rounded-full bg-indigo-600"></span>
+            <span>تسجيل أوردر جديد</span>
+          </h2>
+          <button type="button" id="cancel-edit-btn" onclick="resetOrderForm()" class="hidden text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">
+            إلغاء التعديل ✕
+          </button>
+        </div>
+
+        <!-- Smart Auto-Fill Box -->
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="smart-paste-box" class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+              <span>⚡ الملء التلقائي الفوري (أوردر أو مجموعة مفصولة بـ #)</span>
+            </label>
+            <button type="button" onclick="document.getElementById('smart-paste-box').value=''" class="text-[11px] text-indigo-600 hover:underline font-bold">مسح</button>
+          </div>
+          <textarea id="smart-paste-box" rows="3" onpaste="setTimeout(() => handleSmartAutoFill(false), 30)" placeholder="الصق رسالة العميل هنا وسيتم تفريغ البيانات وإضافة أي منتج جديد للدليل تلقائياً..." class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+          <button type="button" onclick="handleSmartAutoFill(true)" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+            تفريغ البيانات الآن
+          </button>
+        </div>
+
+        <!-- Order Entry Form -->
+        <form id="order-form" onsubmit="saveOrder(event)" class="space-y-3.5">
+          <input type="hidden" id="edit-order-id" value="" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
+            <input type="text" id="cust-name" required placeholder="مثال: أ. ناديه السيد" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">رقم الموبايل الأساسي *</label>
+              <input type="tel" id="cust-phone1" required oninput="checkLiveDuplicatePhone()" placeholder="010xxxxxxxx" dir="ltr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">رقم موبايل إضافي</label>
+              <input type="tel" id="cust-phone2" oninput="checkLiveDuplicatePhone()" placeholder="010xxxxxxxx" dir="ltr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- Live Duplicate Phone Warning -->
+          <div id="live-duplicate-warning" class="hidden rounded-xl bg-rose-50 border border-rose-300 p-3 text-xs text-rose-800 space-y-1"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة *</label>
+              <select id="cust-gov" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">حالة الأوردر</label>
+              <select id="order-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="قيد التصنيع">🔨 قيد التصنيع</option>
+                <option value="جاهز للشحن">📦 جاهز للشحن</option>
+                <option value="تم الشحن">🚚 تم الشحن</option>
+                <option value="مرتجع">↩️ مرتجع</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">العنوان بالتفصيل *</label>
+            <input type="text" id="cust-address" required placeholder="الشارع، المنطقة، علامة مميزة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <!-- Multi-Item Order Rows -->
+          <div class="space-y-2 border-t border-slate-100 pt-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-extrabold text-slate-800">الأصناف المطلوبة *</label>
+              <button type="button" onclick="addOrderItemRow()" class="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
+                + إضافة صنف آخر للأوردر
+              </button>
+            </div>
+            <div id="order-items-container" class="space-y-2"></div>
+          </div>
+
+          <!-- Linked Financial Fields (COD, Shipping = 75 default, Net Price) -->
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">إجمالي التحصيل (شامل الشحن)</label>
+                <input type="number" id="order-cod" required min="0" step="1" oninput="syncFinancials('cod')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-slate-700 mb-1">سعر الشحن (ج.م)</label>
+                <input type="number" id="order-shipping" required min="0" step="1" value="75" oninput="syncFinancials('shipping')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-amber-700 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-emerald-800 mb-1">السعر بعد الشحن (صافي)</label>
+                <input type="number" id="order-net" required min="0" step="1" oninput="syncFinancials('net')" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/70 px-2.5 py-2 text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات التشغيل / الشحن</label>
+            <input type="text" id="order-notes" placeholder="مثال: مسامير التثبيت + 5 هوكات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <button type="submit" id="save-order-btn" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
+            ✓ حفظ الأوردر في السيستم
+          </button>
+        </form>
+      </div>
+
+      <!-- Orders Table Column (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">سجل الأوردرات (<span id="filtered-count">22</span>)</h2>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="markAllInProdAsReady()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              📦 تحويل الكل لـ "جاهز للشحن"
+            </button>
+            <button type="button" onclick="restoreDefault14Orders()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              🔄 استعادة الأوردرات الافتراضية (22)
+            </button>
           </div>
         </div>
 
-        <div class="card">
-          <h2>إضافة طلب يدوي سريع</h2>
-          <div class="row">
-            <div>
-              <label for="orderCustomer">اسم العميل</label>
-              <input id="orderCustomer" type="text" placeholder="اسم العميل" />
-            </div>
-            <div>
-              <label for="orderPhone">رقم الهاتف</label>
-              <input id="orderPhone" type="text" placeholder="01xxxxxxxxx" />
-            </div>
-          </div>
-          <label for="orderAddress">العنوان بالتفصيل</label>
-          <input id="orderAddress" type="text" placeholder="المحافظة / المركز / العنوان" />
-          <div class="row">
-            <div>
-              <label for="orderProduct">المنتج</label>
-              <select id="orderProduct"></select>
-            </div>
-            <div>
-              <label for="orderQty">الكمية</label>
-              <input id="orderQty" type="number" min="1" value="1" />
-            </div>
-            <div>
-              <label for="orderPrice">الإجمالي (ج)</label>
-              <input id="orderPrice" type="number" min="0" step="1" value="435" />
-            </div>
-          </div>
-          <label for="orderNotes">ملاحظات / ملحقات (حبال، مسامير، شحن)</label>
-          <input id="orderNotes" type="text" placeholder="مثال: أسود - بالحبال ومسامير التثبيت - شامل الشحن" />
-          <div class="actions">
-            <button class="btn-success" id="addSingleOrderBtn">حفظ الطلب</button>
+        <!-- Search & Filter Pills -->
+        <div class="space-y-2.5">
+          <input type="text" id="search-orders" oninput="renderOrdersTable()" placeholder="🔍 ابحث بالاسم، رقم الموبايل، المحافظة، الكود، المبلغ، أو الصنف..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setOrderFilter('all')" id="filter-all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">الكل</button>
+            <button onclick="setOrderFilter('قيد التصنيع')" id="filter-قيد التصنيع" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🔨 قيد التصنيع</button>
+            <button onclick="setOrderFilter('جاهز للشحن')" id="filter-جاهز للشحن" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📦 جاهز للشحن</button>
+            <button onclick="setOrderFilter('تم الشحن')" id="filter-تم الشحن" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🚚 تم الشحن</button>
+            <button onclick="setOrderFilter('مرتجع')" id="filter-مرتجع" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">↩️ مرتجع</button>
+            <button onclick="setOrderFilter('duplicates')" id="filter-duplicates" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
+              ⚠️ أرقام مكررة (<span id="duplicate-orders-badge">0</span>)
+            </button>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h3>سجل الطلبات</h3>
-        <div class="table-wrap">
-          <table>
+        <!-- Bulk Selection Toolbar -->
+        <div id="bulk-bar" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-indigo-900">تم تحديد <span id="selected-count">0</span> أوردر</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="bulkUpdateStatus('جاهز للشحن')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">جاهز للشحن</button>
+            <button onclick="bulkUpdateStatus('تم الشحن')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">تم الشحن</button>
+            <button onclick="bulkUpdateStatus('قيد التصنيع')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">قيد التصنيع</button>
+            <button onclick="bulkDeleteOrders()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">حذف المحدد</button>
+          </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-right border-collapse">
             <thead>
-              <tr>
-                <th>#</th>
-                <th>العميل</th>
-                <th>الهاتف</th>
-                <th>العنوان</th>
-                <th>المنتج</th>
-                <th>الكمية</th>
-                <th>الإجمالي</th>
-                <th>الملاحظات</th>
-                <th>الحالة</th>
-                <th>إجراء</th>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                <th class="p-2.5 text-center w-9">
+                  <input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this)" class="rounded border-slate-300" />
+                </th>
+                <th class="p-2.5">الأوردر والعميل</th>
+                <th class="p-2.5">الأصناف المطلوبة</th>
+                <th class="p-2.5">التحصيل / الصافي</th>
+                <th class="p-2.5">الحالة</th>
+                <th class="p-2.5 text-center">إجراءات</th>
               </tr>
             </thead>
-            <tbody id="ordersTableBody"></tbody>
+            <tbody id="orders-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- تبويب أوامر التصنيع -->
-    <section id="workOrdersTab" class="tab-content">
-      <div class="card">
-        <h2>أوامر التصنيع المجمّعة للمصنع</h2>
-        <p class="muted">تجميع إجمالي الكميات المطلوبة لكل منتج لتسهيل تجهيز الخامات والقطع والدهان الإلكتروستاتيك.</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>المنتج</th>
-                <th>تصنيف التشغيل</th>
-                <th>إجمالي الكمية المطلوبة</th>
-                <th>عدد الطلبات</th>
-              </tr>
-            </thead>
-            <tbody id="workOrdersTableBody"></tbody>
-          </table>
+    <!-- ==================== TAB 2: PRODUCTION & BOM ==================== -->
+    <section id="tab-production" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">أمر التشغيل المجمع وإذن صرف الخامات — مصنع M.R</h2>
+          <p class="text-xs text-slate-500 mt-0.5">يجمع تلقائياً كافة القطع والخامات للأوردرات التي حالتها "قيد التصنيع"</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow transition">
+            🖨️ طباعة أمر التشغيل لـ مصنع M.R
+          </button>
+          <button onclick="markAllInProdAsReady()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">
+            ✓ إنهاء تصنيع الكل وتحويل للشحن
+          </button>
         </div>
       </div>
-    </section>
 
-    <!-- تبويب شيت الشحن -->
-    <section id="shippingTab" class="tab-content">
-      <div class="card">
-        <h2>شيت الشحن (Bosta / Mylerz)</h2>
-        <p class="muted">وزن الشحنة مضبوط تلقائياً على <strong>1 كجم</strong> لكل طرد.</p>
-        <div class="actions" style="margin-bottom: 14px;">
-          <button class="btn-success" id="exportCsvBtn">تصدير شيت الشحن (CSV)</button>
+      <div id="printable-production-area" class="space-y-5">
+        <div class="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
+          <h1 class="text-xl font-black">مصنع M.R — أمر تشغيل يومي وإذن صرف خامات</h1>
+          <p id="print-date-line" class="text-xs text-slate-600 mt-1"></p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم</th>
-                <th>الهاتف</th>
-                <th>العنوان</th>
-                <th>المنتج والكمية</th>
-                <th>المبلغ المطلوب تحصيله (ج)</th>
-                <th>الوزن (كجم)</th>
-              </tr>
-            </thead>
-            <tbody id="shippingTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
 
-    <!-- تبويب المنتجات والأسعار -->
-    <section id="productsTab" class="tab-content">
-      <div class="grid-2">
-        <div class="card">
-          <h2>إضافة منتج جديد للنظام</h2>
-          <label for="newProdName">اسم المنتج</label>
-          <input id="newProdName" type="text" placeholder="مثال: منشر حائط" />
-          <div class="row">
-            <div>
-              <label for="newProdPrice">السعر الافتراضي (ج)</label>
-              <input id="newProdPrice" type="number" min="0" value="0" />
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Aggregated Pieces -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 class="font-extrabold text-slate-900 text-base">1. إجمالي القطع المطلوب تصنيعها</h3>
+              <span id="prod-total-units-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">25 قطعة</span>
             </div>
-            <div>
-              <label for="newProdCategory">تصنيف أمر التشغيل</label>
-              <input id="newProdCategory" type="text" placeholder="مثال: منشر" />
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                    <th class="p-2.5">الموديل / الصنف</th>
+                    <th class="p-2.5">اللون</th>
+                    <th class="p-2.5 text-center">الكمية</th>
+                    <th class="p-2.5">أرقام الأوردرات</th>
+                  </tr>
+                </thead>
+                <tbody id="production-items-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
             </div>
           </div>
-          <label for="newProdKeywords">الكلمات المفتاحية (مفصولة بفاصلة)</label>
-          <input id="newProdKeywords" type="text" placeholder="مثال: منشر حائط, منشر جداري" />
-          <button class="btn-primary" id="addProductBtn">إضافة المنتج</button>
-        </div>
 
-        <div class="card">
-          <h2>المنتجات والأسعار المعتمدة</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>المنتج</th>
-                  <th>السعر الافتراضي</th>
-                  <th>التشغيل</th>
-                  <th>الكلمات المفتاحية</th>
-                  <th>حذف</th>
-                </tr>
-              </thead>
-              <tbody id="productsTableBody"></tbody>
-            </table>
+          <!-- Raw Materials BOM -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 class="font-extrabold text-slate-900 text-base">2. إذن صرف الخامات والمستلزمات (BOM)</h3>
+              <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-xs font-extrabold">حساب تلقائي</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                    <th class="p-2.5">الخامة / المستلزم</th>
+                    <th class="p-2.5 text-center">الكمية المطلوبة</th>
+                    <th class="p-2.5">الوحدة</th>
+                  </tr>
+                </thead>
+                <tbody id="production-materials-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
     </section>
-  </div>
 
-  <!-- Firebase SDKs (اختياري: فعّل الإعدادات أدناه لربط قاعدة البيانات الفورية) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <!-- ==================== TAB 3: SHIPPING EXPORT ==================== -->
+    <section id="tab-shipping" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">استخراج شيت الرفع على شركة الشحن</h2>
+            <p class="text-xs text-slate-500 mt-0.5">اختر قالب شركة الشحن وحمّل الملف جاهزاً للرفع المباشر (وزن مايلرز المثبت: 1 كجم)</p>
+          </div>
 
-  <script>
-    // ضع بيانات مشروع Firebase هنا لتفعيل المزامنة المباشرة بين الأجهزة
-    const FIREBASE_CONFIG = {
-      // apiKey: "YOUR_API_KEY",
-      // authDomain: "YOUR_PROJECT.firebaseapp.com",
-      // databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      // projectId: "YOUR_PROJECT_ID",
-      // storageBucket: "YOUR_PROJECT.appspot.com",
-      // messagingSenderId: "YOUR_SENDER_ID",
-      // appId: "YOUR_APP_ID"
-    };
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
+              <option value="mylerz">مايلرز (Mylerz — وزن 1 كجم)</option>
+              <option value="bosta">بوسطة (Bosta)</option>
+              <option value="flexship">فليكس شيب (FlexShip)</option>
+              <option value="aramex">أرامكس (Aramex)</option>
+              <option value="arabic">القالب العربي الموحد</option>
+            </select>
 
-    const STORAGE_KEY = "mr_factory_system_v1";
-    const FIXED_PACKAGE_WEIGHT_KG = 1;
+            <select id="shipping-scope-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
+              <option value="ready">الجاهز للشحن فقط</option>
+              <option value="all_active">كل الأوردرات النشطة (للمعاينة)</option>
+            </select>
 
-    const DEFAULT_PRODUCTS = [
-      {
-        id: "clothes-rack-smart",
-        name: "منشر ذكي",
-        defaultPrice: 0,
-        category: "منشر ذكي",
-        keywords: ["منشر ذكي", "منشر سمارت", "سمارت"]
-      },
-      {
-        id: "clothes-rack",
-        name: "منشر",
-        defaultPrice: 435,
-        category: "منشر",
-        keywords: ["منشر", "منشر اسود", "منشر بالحبال", "منشر ملابس", "منشر قابل للطي", "حبال", "مسامير التثبيت"]
-      },
-      {
-        id: "microwave-stand",
-        name: "حامل ميكروويف",
-        defaultPrice: 0,
-        category: "حوامل",
-        keywords: ["ميكروويف", "فرن كهربائي", "حامل ميكروويف"]
-      },
-      {
-        id: "airfryer-stand",
-        name: "حامل اير فراير",
-        defaultPrice: 0,
-        category: "حوامل",
-        keywords: ["اير فراير", "قلاية", "حامل اير فراير"]
-      },
-      {
-        id: "shelves",
-        name: "ارفف معدنية",
-        defaultPrice: 0,
-        category: "أرفف",
-        keywords: ["رف", "ارفف", "رفوف", "منظم"]
-      },
-      {
-        id: "charcoal-heater",
-        name: "دفايه الفحم",
-        defaultPrice: 0,
-        category: "دفايات",
-        keywords: ["دفايه", "دفاية", "دفايه الفحم", "فحم"]
-      }
-    ];
+            <button onclick="exportShippingSheet('xlsx')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow transition">
+              📥 تحميل Excel (.xlsx)
+            </button>
+            <button onclick="exportShippingSheet('csv')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow transition">
+              📄 تحميل CSV
+            </button>
+          </div>
+        </div>
 
-    let state = {
-      products: [...DEFAULT_PRODUCTS],
-      orders: []
-    };
-
-    let dbRef = null;
-
-    function loadInitialState() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-            state.products = ensureCoreProducts(parsed.products);
-          }
-          if (Array.isArray(parsed.orders)) {
-            state.orders = parsed.orders;
-          }
-        } catch (e) {
-          console.error("Error reading localStorage:", e);
-        }
-      }
-      renderAll();
-      initFirebaseIfConfigured();
-    }
-
-    function ensureCoreProducts(list) {
-      const merged = [...list];
-      ["منشر ذكي", "منشر"].forEach((coreName) => {
-        const exists = merged.some((p) => p.name.trim() === coreName);
-        if (!exists) {
-          const fallback = DEFAULT_PRODUCTS.find((d) => d.name === coreName);
-          if (fallback) merged.unshift(fallback);
-        }
-      });
-      return merged;
-    }
-
-    function initFirebaseIfConfigured() {
-      if (!FIREBASE_CONFIG.databaseURL || typeof firebase === "undefined") return;
-      try {
-        const app = firebase.initializeApp(FIREBASE_CONFIG);
-        dbRef = firebase.database().ref("mr_factory_state");
-        document.getElementById("syncDot").style.background = "#10b981";
-        document.getElementById("syncText").textContent = "متصل بـ Firebase Realtime Database";
-
-        dbRef.on("value", (snapshot) => {
-          const val = snapshot.val();
-          if (val) {
-            state.products = ensureCoreProducts(val.products || DEFAULT_PRODUCTS);
-            state.orders = val.orders || [];
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
-          }
-        });
-      } catch (err) {
-        console.error("Firebase init error:", err);
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (dbRef) {
-        dbRef.set(state).catch((e) => console.error("Firebase write error:", e));
-      }
-      renderAll();
-    }
-
-    function normalizePhone(phone) {
-      return (phone || "").replace(/\D+/g, "");
-    }
-
-    function detectProductFromText(text) {
-      const clean = (text || "").toLowerCase();
-      // ترتيب المنتجات بحيث يطابق "منشر ذكي" قبل "منشر" العام
-      const sortedProducts = [...state.products].sort((a, b) => b.name.length - a.name.length);
-
-      for (const prod of sortedProducts) {
-        const allTerms = [prod.name, ...(prod.keywords || [])];
-        for (const term of allTerms) {
-          if (term && clean.includes(term.toLowerCase())) {
-            return prod.name;
-          }
-        }
-      }
-      return "منتج عام";
-    }
-
-    function extractPriceFromText(text, productName) {
-      const totalMatch = text.match(/(?:الاجمالي|الإجمالي|اجمالي|إجمالي|المطلوب|السعر|الحساب)\s*[:\-]?\s*(\d+(?:\.\d+)?)/i);
-      if (totalMatch) return Number(totalMatch[1]);
-
-      const poundMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ج|جنيه|جم)/i);
-      if (poundMatch) return Number(poundMatch[1]);
-
-      const foundProd = state.products.find((p) => p.name === productName);
-      return foundProd ? Number(foundProd.defaultPrice || 0) : 0;
-    }
-
-    function parseBulkBlocks(rawText) {
-      const blocks = rawText
-        .split(/\n\s*\n/)
-        .map((b) => b.trim())
-        .filter(Boolean);
-
-      let addedCount = 0;
-
-      for (const block of blocks) {
-        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        if (lines.length === 0) continue;
-
-        let phone = "";
-        let phoneLineIndex = -1;
-        for (let i = 0; i < lines.length; i++) {
-          const digits = lines[i].replace(/\D+/g, "");
-          if (digits.length >= 10) {
-            phone = digits;
-            phoneLineIndex = i;
-            break;
-          }
-        }
-
-        const customer = phoneLineIndex > 0 ? lines[0] : (lines[0] || "عميل");
-        const remainingLines = lines.filter((_, idx) => idx !== 0 && idx !== phoneLineIndex);
-        const fullBlockText = remainingLines.join(" - ") || block;
-
-        const product = detectProductFromText(block);
-        const price = extractPriceFromText(block, product);
-
-        let qty = 1;
-        const qtyMatch = block.match(/(?:عدد|كمية|الكمية)\s*[:\-]?\s*(\d+)/i);
-        if (qtyMatch) qty = Math.max(1, Number(qtyMatch[1]));
-
-        const addressLine = remainingLines.find((l) => !/منشر|ميكروويف|اير فراير|رف|دفايه|دفاية|الاجمالي|الإجمالي|اجمالي|إجمالي/i.test(l)) || remainingLines[0] || "";
-
-        const normPhone = normalizePhone(phone);
-        const isDuplicate = normPhone
-          ? state.orders.some((o) => normalizePhone(o.phone) === normPhone)
-          : false;
-
-        state.orders.unshift({
-          id: "ORD-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-          customer,
-          phone,
-          address: addressLine,
-          product,
-          qty,
-          price,
-          notes: fullBlockText,
-          isDuplicate
-        });
-        addedCount++;
-      }
-
-      if (addedCount > 0) {
-        saveState();
-        alert(`تم تفريغ وإضافة ${addedCount} طلب بنجاح.`);
-      } else {
-        alert("لم يتم العثور على بيانات طلبات صالحة في النص.");
-      }
-    }
-
-    function renderProductSelect() {
-      const select = document.getElementById("orderProduct");
-      const currentVal = select.value;
-      select.innerHTML = "";
-      state.products.forEach((p) => {
-        const opt = document.createElement("option");
-        opt.value = p.name;
-        opt.textContent = p.name;
-        select.appendChild(opt);
-      });
-      if (currentVal && [...select.options].some((o) => o.value === currentVal)) {
-        select.value = currentVal;
-      } else if ([...select.options].some((o) => o.value === "منشر")) {
-        select.value = "منشر";
-      }
-    }
-
-    function renderStats() {
-      const totalOrders = state.orders.length;
-      const totalRevenue = state.orders.reduce((sum, o) => sum + Number(o.price || 0), 0);
-      const totalUnits = state.orders.reduce((sum, o) => sum + Number(o.qty || 1), 0);
-
-      document.getElementById("statOrders").textContent = totalOrders;
-      document.getElementById("statRevenue").textContent = totalRevenue.toLocaleString("ar-EG");
-      document.getElementById("statUnits").textContent = totalUnits;
-    }
-
-    function renderOrdersTable() {
-      const tbody = document.getElementById("ordersTableBody");
-      tbody.innerHTML = "";
-
-      state.orders.forEach((o, index) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${index + 1}</td>
-          <td>${escapeHtml(o.customer)}</td>
-          <td>${escapeHtml(o.phone)}</td>
-          <td>${escapeHtml(o.address)}</td>
-          <td><span class="badge badge-new">${escapeHtml(o.product)}</span></td>
-          <td>${Number(o.qty || 1)}</td>
-          <td>${Number(o.price || 0)} ج</td>
-          <td>${escapeHtml(o.notes || "")}</td>
-          <td>${o.isDuplicate ? '<span class="badge badge-dup">مكرر</span>' : '<span class="badge badge-ok">جديد</span>'}</td>
-          <td><button class="btn-danger" onclick="deleteOrder('${o.id}')">حذف</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderWorkOrdersTable() {
-      const tbody = document.getElementById("workOrdersTableBody");
-      tbody.innerHTML = "";
-
-      const grouped = {};
-      state.orders.forEach((o) => {
-        const name = o.product || "منتج عام";
-        const prodObj = state.products.find((p) => p.name === name);
-        const category = prodObj ? prodObj.category : "عام";
-
-        if (!grouped[name]) {
-          grouped[name] = { product: name, category, totalQty: 0, orderCount: 0 };
-        }
-        grouped[name].totalQty += Number(o.qty || 1);
-        grouped[name].orderCount += 1;
-      });
-
-      Object.values(grouped).forEach((item) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(item.product)}</strong></td>
-          <td>${escapeHtml(item.category)}</td>
-          <td>${item.totalQty}</td>
-          <td>${item.orderCount}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderShippingTable() {
-      const tbody = document.getElementById("shippingTableBody");
-      tbody.innerHTML = "";
-
-      state.orders.forEach((o) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${escapeHtml(o.customer)}</td>
-          <td>${escapeHtml(o.phone)}</td>
-          <td>${escapeHtml(o.address)}</td>
-          <td>${escapeHtml(o.product)} (${Number(o.qty || 1)})</td>
-          <td>${Number(o.price || 0)}</td>
-          <td>${FIXED_PACKAGE_WEIGHT_KG} كجم</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderProductsTable() {
-      const tbody = document.getElementById("productsTableBody");
-      tbody.innerHTML = "";
-
-      state.products.forEach((p) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(p.name)}</strong></td>
-          <td>${Number(p.defaultPrice || 0)} ج</td>
-          <td>${escapeHtml(p.category || "")}</td>
-          <td>${escapeHtml((p.keywords || []).join("، "))}</td>
-          <td><button class="btn-danger" onclick="deleteProduct('${p.id}')">حذف</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderAll() {
-      renderProductSelect();
-      renderStats();
-      renderOrdersTable();
-      renderWorkOrdersTable();
-      renderShippingTable();
-      renderProductsTable();
-    }
-
-    function deleteOrder(id) {
-      state.orders = state.orders.filter((o) => o.id !== id);
-      saveState();
-    }
-
-    function deleteProduct(id) {
-      state.products = state.products.filter((p) => p.id !== id);
-      saveState();
-    }
-
-    function exportShippingCsv() {
-      const headers = ["الاسم", "الهاتف", "العنوان", "المنتج والكمية", "المبلغ المطلوب تحصيله", "الوزن (كجم)"];
-      const rows = state.orders.map((o) => [
-        o.customer,
-        o.phone,
-        o.address,
-        `${o.product} (${Number(o.qty || 1)})`,
-        Number(o.price || 0),
-        FIXED_PACKAGE_WEIGHT_KG
-      ]);
-
-      const csvContent = "\uFEFF" + [headers, ...rows]
-        .map((r) => r.map((cell) => `"${String(cell || "").replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "mr-factory-shipping-manifest.csv";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    // أحداث الواجهة والتبويبات
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    document.getElementById("parseBulkBtn").addEventListener("click", () => {
-      const txt = document.getElementById("bulkOrdersInput").value.trim();
-      if (!txt) return alert("يرجى لصق نص الطلبات أولاً.");
-      parseBulkBlocks(txt);
-    });
-
-    document.getElementById("fillSampleBtn").addEventListener("click", () => {
-      document.getElementById("bulkOrdersInput").value =
-`أسماء صلاح الدين الصباغ
-01229117730
-كفر الشيخ مركز قلين البلد بجوار مدرسة الشهيد أبو هنطش
-
-منشر اسود بالحبال ومسامير التثبيت
-الاجمالي 435 ج بالشحن والحبال
- ومسامير التثبيت`;
-    });
-
-    document.getElementById("addSingleOrderBtn").addEventListener("click", () => {
-      const customer = document.getElementById("orderCustomer").value.trim() || "عميل";
-      const phone = document.getElementById("orderPhone").value.trim();
-      const address = document.getElementById("orderAddress").value.trim();
-      const product = document.getElementById("orderProduct").value;
-      const qty = Math.max(1, Number(document.getElementById("orderQty").value || 1));
-      const price = Number(document.getElementById("orderPrice").value || 0);
-      const notes = document.getElementById("orderNotes").value.trim();
-
-      const normPhone = normalizePhone(phone);
-      const isDuplicate = normPhone
-        ? state.orders.some((o) => normalizePhone(o.phone) === normPhone)
-        : false;
-
-      state.orders.unshift({
-        id: "ORD-" + Date.now(),
-        customer,
-        phone,
-        address,
-        product,
-        qty,
-        price,
-        notes,
-        isDuplicate
-      });
-
-      document.getElementById("orderCustomer").value = "";
-      document.getElementById("orderPhone").value = "";
-      document.getElementById("orderAddress").value = "";
-      document.getElementById("orderNotes").value = "";
-      saveState();
-    });
-
-    document.getElementById("addProductBtn").addEventListener("click", () => {
-      const name = document.getElementById("newProdName").value.trim();
-      const defaultPrice = Number(document.getElementById("newProdPrice").value || 0);
-      const category = document.getElementById("newProdCategory").value.trim() || name;
-      const keywords = document
-        .getElementById("newProdKeywords")
-        .value.split(",")
-        .map((k) => k.trim())
-        .filter(Boolean);
-
-      if (!name) return alert("يرجى إدخال اسم المنتج.");
-
-      state.products.push({
-        id: "prod-" + Date.now(),
-        name,
-        defaultPrice,
-        category,
-        keywords: keywords.length > 0 ? keywords : [name]
-      });
-
-      document.getElementById("newProdName").value = "";
-      document.getElementById("newProdPrice").value = "0";
-      document.getElementById("newProdCategory").value = "";
-      document.getElementById("newProdKeywords").value = "";
-      saveState();
-    });
-
-    document.getElementById("exportCsvBtn").addEventListener("click", exportShippingCsv);
-
-    window.deleteOrder = deleteOrder;
-    window.deleteProduct = deleteProduct;
-
-    loadInitialState();
-  </script>
-</body>
-</html>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-xs font-bold text-slate-700">عدد البوالص المعروضة للتصدير: <strong id="shipping-rows-count" class="text-indigo-700">0</strong> بوليصة</span>
+          <button onclick="markReadyAsShipped
