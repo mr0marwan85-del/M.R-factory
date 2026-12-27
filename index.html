@@ -2244,3 +2244,19 @@
   </script>
 </body>
 </html>
+{
+  sku: 'DRY-SUP-B',
+  name: 'منشر دعامة',
+  price: 615,
+  materials: [
+    { name: 'دعامات منشر معدنية', qty: 1, unit: 'طقم' },
+    { name: 'حبال ومسامير تثبيت', qty: 1, unit: 'طقم' },
+    { name: 'دهان إلكتروستاتيك', qty: 1, unit: 'وحدة' }
+  ]
+}
+if (/منشر\s*دعام[ةه]|دعام[ةه]\s*منشر/i.test(line)) {
+  const qtyPrefix = line.match(/^(\d+)\s*(?:منشر|قطعه|قطعة)?/i);
+  const qty = qtyPrefix ? Number(qtyPrefix[1]) : 1;
+  const color = /ابيض|أبيض/i.test(line) ? 'أبيض' : (/دهبي|ذهبي/i.test(line) ? 'ذهبي' : 'أسود');
+  items.push({ sku: 'DRY-SUP-B', qty, color });
+}
