@@ -390,8 +390,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
+              <option value="mylerz">مايلرز (Mylerz Template)</option>
               <option value="bosta">بوسطة (Bosta)</option>
-              <option value="mylerz">مايلرز (Mylerz)</option>
               <option value="flexship">فليكس شيب (FlexShip)</option>
               <option value="aramex">أرامكس (Aramex)</option>
               <option value="arabic">القالب العربي الموحد</option>
@@ -571,6 +571,19 @@
 
     const PRODUCT_COLORS = ['أسود', 'أبيض', 'فضي', 'كريمي', 'ذهبي', 'رمادي'];
     const SHIPPING_COMPANIES = ['غير محدد', 'بوسطة', 'مايلرز'];
+
+    const MYLERZ_TEMPLATE_HEADERS = [
+      'Package_Serial', 'Description', 'Total_Weight', 'Service', 'Service_Type',
+      'Service_Category', 'Payment_Type', 'COD_Value', 'Quantity', 'Weight',
+      'Dimensions', 'Item_Category', 'Item_Special_Notes', 'Customer_Code',
+      'Customer_Name', 'Mobile_No', 'Mobile_No2', 'Company_Name', 'Building_No',
+      'Street', 'Floor_No', 'Apartment_No', 'City', 'Neighborhood', 'District',
+      'Address_Category', 'Package_Ref. Number', 'Package_Ref. Number2',
+      'Piece_Ref. Number', 'Fulfillment', 'Allow_To_Open_Package',
+      'Value_Of_Goods', 'Service_Sub_Category', 'ApplyVerification',
+      'Verification_Type', 'OTP', 'National_Id', 'Is_Exchange_Package',
+      'CheckAmountExchange', 'SubMerchantCode'
+    ];
 
     const EGYPT_GOVERNORATES = [
       'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية',
@@ -1244,7 +1257,7 @@
 {"orders":[{"name":"","phone1":"","phone2":"","gov":"","address":"","items":[{"sku":"","qty":1,"color":"أسود"}],"cod":0,"shipping":80,"notes":""}]}
 قواعد:
 - الأرقام الهندية/العربية حوّلها لإنجليزية.
-- التعرف على الهوكات يشمل الأرقام الملتصقة مثل "+10هوكات" أو "10هوك" -> qty: 10, sku: "HK-01".
+- استخرج المنتجات والكميات المذكورة في النص فقط دون إضافة أي هوكات أو منتجات غير مكتوبة.
 - الألوان المسموحة: ${colorsList}.
 - الكتالوج المتاح: ${catalogSummary}.
 النص:
@@ -1627,10 +1640,100 @@ ${rawText}`;
       return scope === 'ready' ? orders.filter(o => o.status === 'جاهز للشحن') : orders.filter(o => o.status !== 'مرتجع' && o.status !== 'تم الشحن');
     }
 
-    function mapOrderToCourierRow(order, courier) {
-      const desc = (order.items || []).map(it => `${it.qty} × ${products.find(p => p.sku === it.sku)?.name || it.sku} (${it.color})`).join(' + ') + (order.notes ? ` - ${order.notes}` : '');
-      if (courier === 'bosta') return { 'Full Name': order.name, 'Phone': order.phone1, 'Second Phone': order.phone2 || '', 'City': order.gov, 'Address': order.address, 'COD Amount': order.cod, 'Description': desc, 'Order Reference': order.id, 'Allow Open Package': 'Yes' };
-      return { 'رقم الأوردر': order.id, 'اسم العميل': order.name, 'موبايل 1': order.phone1, 'موبايل 2': order.phone2 || '', 'المحافظة': order.gov, 'العنوان': order.address, 'محتوى الشحنة': desc, 'إجمالي التحصيل': order.cod };
+    function mapMylerzCity(gov) {
+      const map = {
+        'القاهرة': 'Cairo',
+        'الجيزة': 'Giza',
+        'الإسكندرية': 'Alexandria',
+        'الدقهلية': 'Dakahlia',
+        'البحيرة': 'Beheira',
+        'الفيوم': 'Faiyum',
+        'الغربية': 'Gharbia',
+        'الإسماعيلية': 'Ismailia',
+        'المنوفية': 'Monufia',
+        'المنيا': 'Minya',
+        'القليوبية': 'Qalyubia',
+        'الشرقية': 'Sharqia',
+        'السويس': 'Suez',
+        'أسوان': 'Aswan',
+        'أسيوط': 'Asyut',
+        'بني سويف': 'Beni Suef',
+        'بورسعيد': 'Port Said',
+        'دمياط': 'Damietta',
+        'قنا': 'Qena',
+        'سوهاج': 'Sohag',
+        'كفر الشيخ': 'Kafr El Sheikh',
+        'الأقصر': 'Luxor',
+        'مطروح': 'Matruh',
+        'البحر الأحمر': 'Red Sea',
+        'الوادي الجديد': 'El Wadi el Gedid',
+        'شمال سيناء': 'North Sinai',
+        'جنوب سيناء': 'South Sinai'
+      };
+      return map[gov] || gov || 'Cairo';
+    }
+
+    function mapOrderToCourierRow(order, courier, index = 0) {
+      const itemsList = order.items || [];
+      const exactDesc = itemsList
+        .map(it => `${it.qty} × ${products.find(p => p.sku === it.sku)?.name || it.sku} (${it.color})`)
+        .join(' + ');
+      const totalQty = itemsList.reduce((sum, it) => sum + (Number(it.qty) || 1), 0) || 1;
+      const codValue = Number(order.cod) || 0;
+      const goodsValue = order.net !== undefined ? Number(order.net) : codValue;
+
+      if (courier === 'mylerz') {
+        const row = {};
+        MYLERZ_TEMPLATE_HEADERS.forEach(h => { row[h] = ''; });
+        row.Package_Serial = index + 1;
+        row.Description = exactDesc;
+        row.Total_Weight = 1;
+        row.Service = 'Delivery';
+        row.Service_Type = 'DTD';
+        row.Service_Category = 'Delivery';
+        row.Payment_Type = 'COD';
+        row.COD_Value = codValue;
+        row.Quantity = totalQty;
+        row.Weight = 1;
+        row.Item_Category = 'Furniture';
+        row.Customer_Name = order.name || '';
+        row.Mobile_No = order.phone1 || '';
+        row.Mobile_No2 = order.phone2 || '';
+        row.Street = order.address || '';
+        row.City = mapMylerzCity(order.gov);
+        row.Neighborhood = order.gov || '';
+        row.Address_Category = 'Home';
+        row['Package_Ref. Number'] = order.id || '';
+        row.Allow_To_Open_Package = 'Yes';
+        row.Value_Of_Goods = goodsValue;
+        row.Is_Exchange_Package = false;
+        return row;
+      }
+
+      if (courier === 'bosta') {
+        return {
+          'Full Name': order.name,
+          'Phone': order.phone1,
+          'Second Phone': order.phone2 || '',
+          'City': order.gov,
+          'Address': order.address,
+          'COD Amount': codValue,
+          'Description': exactDesc,
+          'Order Reference': order.id,
+          'Allow Open Package': 'Yes'
+        };
+      }
+
+      return {
+        'رقم الأوردر': order.id,
+        'اسم العميل': order.name,
+        'موبايل 1': order.phone1,
+        'موبايل 2': order.phone2 || '',
+        'المحافظة': order.gov,
+        'العنوان': order.address,
+        'محتوى الشحنة': exactDesc,
+        'إجمالي التحصيل': codValue
+      };
     }
 
     function renderCourierSummary() {
@@ -1663,22 +1766,31 @@ ${rawText}`;
       document.getElementById('shipping-rows-count').textContent = list.length;
       const thead = document.getElementById('shipping-thead'), tbody = document.getElementById('shipping-tbody');
       if (!list.length) { thead.innerHTML = ''; tbody.innerHTML = `<tr><td class="p-8 text-center text-slate-400 font-bold">لا توجد شحنات جاهزة للتصدير</td></tr>`; return; }
-      const rows = list.map(o => mapOrderToCourierRow(o, courier)), headers = Object.keys(rows[0]);
+      const rows = list.map((o, idx) => mapOrderToCourierRow(o, courier, idx));
+      const headers = courier === 'mylerz' ? MYLERZ_TEMPLATE_HEADERS : Object.keys(rows[0]);
       thead.innerHTML = `<tr>${headers.map(h => `<th class="p-2.5 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
-      tbody.innerHTML = rows.map(r => `<tr>${headers.map(h => `<td class="p-2.5 whitespace-nowrap">${r[h]}</td>`).join('')}</tr>`).join('');
+      tbody.innerHTML = rows.map(r => `<tr>${headers.map(h => `<td class="p-2.5 whitespace-nowrap">${r[h] ?? ''}</td>`).join('')}</tr>`).join('');
     }
 
     function exportShippingSheet(format) {
       const courier = document.getElementById('courier-select').value, list = getShippingOrdersList();
       if (!list.length) return showToast('لا توجد شحنات للتصدير', 'warning');
-      const rows = list.map(o => mapOrderToCourierRow(o, courier));
-      const fileName = `MR_Factory_${courier.toUpperCase()}_${new Date().toISOString().slice(0, 10)}`;
+      const rows = list.map((o, idx) => mapOrderToCourierRow(o, courier, idx));
+      const fileName = courier === 'mylerz'
+        ? `mylerz-template_${new Date().toISOString().slice(0, 10)}`
+        : `MR_Factory_${courier.toUpperCase()}_${new Date().toISOString().slice(0, 10)}`;
+      const headers = courier === 'mylerz' ? MYLERZ_TEMPLATE_HEADERS : Object.keys(rows[0]);
+
       if (format === 'csv') {
-        const headers = Object.keys(rows[0]);
         const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })); a.download = `${fileName}.csv`; a.click(); return;
       }
-      if (typeof XLSX !== 'undefined') { const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Shipping'); XLSX.writeFile(wb, `${fileName}.xlsx`); }
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        XLSX.writeFile(wb, `${fileName}.xlsx`);
+      }
     }
 
     async function markReadyAsShipped() {
