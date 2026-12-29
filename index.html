@@ -30,13 +30,6 @@
       background-color: #f1f5f9;
       color: #0f172a;
     }
-    .flash-autofill {
-      animation: flashHighlight 1.1s ease-out;
-    }
-    @keyframes flashHighlight {
-      0% { background-color: #dbeafe; border-color: #2563eb; }
-      100% { background-color: #ffffff; border-color: #cbd5e1; }
-    }
     @media print {
       body * { visibility: hidden; }
       #printable-production-area, #printable-production-area * { visibility: visible; }
@@ -56,6 +49,59 @@
 
   <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
+  <!-- شاشة تسجيل الدخول -->
+  <div id="auth-login-modal" class="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white font-black flex items-center justify-center">M.R</div>
+        <h2 class="text-lg font-black text-slate-900">تسجيل دخول الموظفين — مصنع M.R</h2>
+        <p class="text-xs text-slate-500">أدخل اسم المستخدم وكلمة المرور حسب صلاحياتك</p>
+      </div>
+      <form onsubmit="handleStaffLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم</label>
+          <input id="login-username" required dir="ltr" placeholder="admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+          <input id="login-password" type="password" required dir="ltr" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm transition">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إدارة الموظفين والصلاحيات -->
+  <div id="staff-users-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-black text-base">👥 إدارة الموظفين والصلاحيات</h3>
+        <button onclick="closeStaffModal()" class="text-slate-300 hover:text-white font-bold text-lg">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5 text-xs">
+        <form onsubmit="addOrUpdateStaffUser(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="staff-name" required placeholder="اسم الموظف" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
+            <input id="staff-username" required dir="ltr" placeholder="username" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
+            <input id="staff-password" type="password" required dir="ltr" placeholder="كلمة المرور" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="font-bold text-slate-700">قالب الدور:</label>
+            <select id="staff-role" onchange="applyRolePresetToForm()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-bold">
+              <option value="sales">مبيعات وإدخال</option>
+              <option value="shipping">شحن ومتابعة</option>
+              <option value="production">تصنيع ومخزن</option>
+              <option value="admin">مدير كامل</option>
+            </select>
+          </div>
+          <div id="staff-perms-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">حفظ حساب الموظف</button>
+        </form>
+        <div id="staff-users-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -65,21 +111,28 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-xl font-black tracking-tight">مصنع M.R</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">إدارة الإنتاج والشحن</span>
+            <span id="current-user-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">إدارة الإنتاج والشحن</span>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">تنظيم الأوردرات، تجميع المطلوب للتصنيع، وتصدير شيتات مايلرز</p>
+          <p class="text-xs text-slate-400 hidden sm:block">تنظيم الأوردرات، تجميع المطلوب للتصنيع، واستيراد/تصدير شيتات مايلرز</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="cloud-status-btn" onclick="openCloudModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition">
+        <button id="staff-manage-btn" onclick="openStaffModal()" class="hidden px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+          👥 الموظفون
+        </button>
+
+        <button id="cloud-status-btn" onclick="openCloudModal()" class="hidden items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition">
           <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
           <span id="cloud-status-text">☁️ المزامنة و Gemini</span>
         </button>
 
         <button onclick="exportBackupJSON()" title="تحميل نسخة احتياطية" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
           <span class="hidden md:inline">نسخة احتياطية</span>
+        </button>
+
+        <button id="staff-logout-btn" onclick="logoutStaff()" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition">
+          خروج
         </button>
       </div>
     </div>
@@ -164,7 +217,7 @@
             <button type="button" id="autofill-now-btn" onclick="handleSmartAutoFill(true)" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
               تفريغ البيانات الآن
             </button>
-            <button type="button" onclick="fixCurrentFormWithGemini()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+            <button type="button" id="fix-gemini-btn" onclick="fixCurrentFormWithGemini()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
               ✨ ضبط أخطاء الأوردر بـ Gemini
             </button>
           </div>
@@ -262,6 +315,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">سجل الأوردرات (<span id="filtered-count">0</span>)</h2>
           <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="import-sheet-input" accept=".xlsx,.xls,.csv" hidden onchange="handleImportSheetFile(event)" />
+            <button type="button" onclick="document.getElementById('import-sheet-input').click()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+              📥 استيراد شيت Excel
+            </button>
             <button type="button" onclick="markAllInProdAsReady()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
               📦 تحويل الكل لـ "جاهز للشحن"
             </button>
@@ -388,7 +445,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">استخراج شيت الرفع وتتبع شركات الشحن</h2>
-            <p class="text-xs text-slate-500 mt-0.5">مطابق لقالب Mylerz مع السعر والمنتج المكتوب في الطلب فقط</p>
+            <p class="text-xs text-slate-500 mt-0.5">مطابق لقالب Mylerz (Sheet1) مع السعر والمنتج المكتوب في الطلب فقط</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="courier-select" onchange="renderShippingPreview()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none">
@@ -427,7 +484,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: CATALOG WITH PRODUCT MANAGEMENT KEY -->
+    <!-- TAB 4: CATALOG -->
     <section id="tab-catalog" class="tab-content hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -486,6 +543,7 @@
 
   </main>
 
+  <!-- نافذة المزامنة و Gemini -->
   <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
@@ -556,7 +614,27 @@
       DELETED_SKUS: 'mr_factory_v13_deleted_skus',
       CLOUD: 'mr_factory_v13_cloud',
       AI: 'mr_factory_v13_ai',
-      CATALOG_KEY: 'mr_factory_v13_catalog_key'
+      CATALOG_KEY: 'mr_factory_v13_catalog_key',
+      USERS: 'mr_factory_v13_users',
+      SESSION: 'mr_factory_v13_session'
+    };
+
+    const PERMISSION_LABELS = {
+      orders_view: 'عرض الأوردرات',
+      orders_edit: 'إضافة وتعديل الأوردرات',
+      orders_delete: 'حذف الأوردرات',
+      production_view: 'التصنيع والخامات',
+      shipping_export: 'شيت الشحن والتصدير',
+      catalog_manage: 'إدارة المنتجات (إضافة/تعديل/حذف)',
+      ai_use: 'استخدام Gemini والتفريغ الذكي',
+      users_manage: 'إدارة الموظفين والصلاحيات'
+    };
+
+    const ROLE_PRESETS = {
+      admin: Object.keys(PERMISSION_LABELS),
+      sales: ['orders_view', 'orders_edit', 'ai_use'],
+      shipping: ['orders_view', 'shipping_export'],
+      production: ['orders_view', 'production_view']
     };
 
     const PRODUCT_COLORS = ['أسود', 'أبيض', 'فضي', 'كريمي', 'ذهبي', 'رمادي'];
@@ -575,12 +653,19 @@
       'CheckAmountExchange', 'SubMerchantCode'
     ];
 
-    const EGYPT_GOVERNORATES = [
-      'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية',
-      'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس',
-      'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان',
-      'البحر الأحمر', 'مطروح', 'الوادي الجديد', 'شمال سيناء', 'جنوب سيناء'
-    ];
+    const MYLERZ_CITY_MAP = {
+      'القاهرة': 'Cairo', 'الجيزة': 'Giza', 'الإسكندرية': 'Alexandria',
+      'القليوبية': 'Qalyubia', 'الدقهلية': 'Dakahlia', 'الشرقية': 'Sharqia',
+      'الغربية': 'Gharbia', 'المنوفية': 'Monufia', 'البحيرة': 'Beheira',
+      'كفر الشيخ': 'Kafr El Sheikh', 'دمياط': 'Damietta', 'بورسعيد': 'Port Said',
+      'الإسماعيلية': 'Ismailia', 'السويس': 'Suez', 'الفيوم': 'Faiyum',
+      'بني سويف': 'Beni Suef', 'المنيا': 'Minya', 'أسيوط': 'Asyut',
+      'سوهاج': 'Sohag', 'قنا': 'Qena', 'الأقصر': 'Luxor', 'أسوان': 'Aswan',
+      'البحر الأحمر': 'Red Sea', 'مطروح': 'Matruh', 'الوادي الجديد': 'El Wadi el Gedid',
+      'شمال سيناء': 'North Sinai', 'جنوب سيناء': 'South Sinai'
+    };
+
+    const EGYPT_GOVERNORATES = Object.keys(MYLERZ_CITY_MAP);
 
     const DEFAULT_PRODUCTS = [
       {
@@ -616,13 +701,13 @@
     let orders = [];
     let products = [];
     let deletedSkus = [];
+    let factoryUsers = [];
+    let currentUser = null;
     let currentFilter = 'all';
     let selectedOrderIds = new Set();
     let cloudConfig = { dbUrl: '', roomId: 'MR-FACTORY-MAIN', enabled: false };
     let aiConfig = { apiKey: '', model: 'gemini-2.5-flash' };
     let catalogAdminKey = '';
-    let lastCloudUpdatedAt = 0;
-    let cloudPollTimer = null;
 
     function toWesternDigits(str) {
       if (str === null || str === undefined) return '';
@@ -634,13 +719,8 @@
 
     function normalizeArabicText(str) {
       return toWesternDigits(str || '')
-        .replace(/[أإآٱ]/g, 'ا')
-        .replace(/ة/g, 'ه')
-        .replace(/ى/g, 'ي')
-        .replace(/ـ/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase();
+        .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+        .replace(/ـ/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     }
 
     function normalizePhone(phone) {
@@ -662,12 +742,179 @@
         warning: 'bg-amber-500 text-slate-950 border-amber-600'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold transition-all ${colors[type] || colors.info}`;
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold ${colors[type] || colors.info}`;
       el.textContent = message;
       container.appendChild(el);
       setTimeout(() => el.remove(), 3500);
     }
 
+    // ===== المصادقة والصلاحيات =====
+    async function hashPassword(password) {
+      const data = new TextEncoder().encode(String(password || ''));
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hasPerm(perm) {
+      if (!currentUser) return false;
+      if (currentUser.role === 'admin') return true;
+      return Array.isArray(currentUser.permissions) && currentUser.permissions.includes(perm);
+    }
+
+    function initPermissionCheckboxes() {
+      const box = document.getElementById('staff-perms-box');
+      if (!box) return;
+      box.innerHTML = Object.entries(PERMISSION_LABELS).map(([k, label]) => `
+        <label class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-2 cursor-pointer">
+          <input type="checkbox" class="staff-perm-cb" value="${k}" />
+          <span>${label}</span>
+        </label>
+      `).join('');
+      applyRolePresetToForm();
+    }
+
+    function applyRolePresetToForm() {
+      const role = document.getElementById('staff-role')?.value || 'sales';
+      const allowed = ROLE_PRESETS[role] || [];
+      document.querySelectorAll('.staff-perm-cb').forEach(cb => { cb.checked = allowed.includes(cb.value); });
+    }
+
+    async function handleStaffLogin(e) {
+      e.preventDefault();
+      const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
+      const passHash = await hashPassword(document.getElementById('login-password').value);
+      const found = factoryUsers.find(u => u.active !== false && u.username.toLowerCase() === username && u.passwordHash === passHash);
+      if (!found) return showToast('اسم المستخدم أو كلمة المرور غير صحيحة', 'error');
+      currentUser = found;
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, at: Date.now() }));
+      document.getElementById('auth-login-modal').classList.add('hidden');
+      applyPermissionsToUI();
+      showToast(`أهلاً ${found.name}`, 'success');
+    }
+
+    function logoutStaff() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      document.getElementById('auth-login-modal').classList.remove('hidden');
+    }
+
+    function openStaffModal() {
+      if (!hasPerm('users_manage')) return showToast('لا تملك صلاحية إدارة الموظفين', 'error');
+      renderStaffUsersList();
+      document.getElementById('staff-users-modal').classList.remove('hidden');
+    }
+
+    function closeStaffModal() { document.getElementById('staff-users-modal').classList.add('hidden'); }
+
+    async function addOrUpdateStaffUser(e) {
+      e.preventDefault();
+      if (!hasPerm('users_manage')) return;
+      const name = document.getElementById('staff-name').value.trim();
+      const username = document.getElementById('staff-username').value.trim().toLowerCase();
+      const passwordHash = await hashPassword(document.getElementById('staff-password').value);
+      const role = document.getElementById('staff-role').value;
+      const permissions = Array.from(document.querySelectorAll('.staff-perm-cb:checked')).map(cb => cb.value);
+      const idx = factoryUsers.findIndex(u => u.username.toLowerCase() === username);
+      const userObj = { id: idx !== -1 ? factoryUsers[idx].id : `USR-${Date.now()}`, name, username, passwordHash, role, active: true, permissions };
+      if (idx !== -1) factoryUsers[idx] = userObj; else factoryUsers.push(userObj);
+      await syncUsersToCloud();
+      e.target.reset();
+      applyRolePresetToForm();
+      renderStaffUsersList();
+      showToast('تم حفظ حساب الموظف ✓', 'success');
+    }
+
+    async function toggleStaffActive(id) {
+      if (!hasPerm('users_manage')) return;
+      const u = factoryUsers.find(x => x.id === id);
+      if (!u || u.username === 'admin') return;
+      u.active = u.active === false ? true : false;
+      await syncUsersToCloud();
+      renderStaffUsersList();
+    }
+
+    function renderStaffUsersList() {
+      const box = document.getElementById('staff-users-list');
+      box.innerHTML = factoryUsers.map(u => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div>
+            <div class="font-extrabold text-slate-900">${u.name} <span class="font-mono text-indigo-600">(@${u.username})</span></div>
+            <div class="text-[11px] text-slate-500">الصلاحيات: ${(u.permissions || []).map(p => PERMISSION_LABELS[p] || p).join('، ') || 'بدون'}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${u.active !== false ? 'نشط' : 'موقوف'}</span>
+            ${u.username !== 'admin' ? `<button onclick="toggleStaffActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تبديل</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function syncUsersToCloud() {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
+      if (cloudConfig.enabled && cloudConfig.dbUrl) {
+        const cleanUrl = cloudConfig.dbUrl.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
+        const room = (cloudConfig.roomId || 'MR-FACTORY-MAIN').replace(/[^a-zA-Z0-9_-]/g, '_');
+        try {
+          await fetch(`${cleanUrl}/mr_factory/${room}/users.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(factoryUsers)
+          });
+        } catch (_) {}
+      }
+    }
+
+    function applyPermissionsToUI() {
+      if (!currentUser) return;
+      document.getElementById('current-user-badge').textContent = `${currentUser.name} (@${currentUser.username})`;
+      document.getElementById('staff-manage-btn').classList.toggle('hidden', !hasPerm('users_manage'));
+      const cloudBtn = document.getElementById('cloud-status-btn');
+      cloudBtn.classList.toggle('hidden', !hasPerm('users_manage'));
+      cloudBtn.classList.toggle('flex', hasPerm('users_manage'));
+
+      document.getElementById('tab-btn-production').classList.toggle('hidden', !hasPerm('production_view'));
+      document.getElementById('tab-btn-shipping').classList.toggle('hidden', !hasPerm('shipping_export'));
+      document.getElementById('tab-btn-catalog').classList.toggle('hidden', !hasPerm('catalog_manage'));
+
+      const canEdit = hasPerm('orders_edit');
+      document.querySelectorAll('#order-form input, #order-form select, #order-form button[type="submit"]').forEach(el => { el.disabled = !canEdit; });
+      const canAi = hasPerm('ai_use');
+      document.getElementById('autofill-now-btn').disabled = !canAi;
+      document.getElementById('fix-gemini-btn').disabled = !canAi;
+      renderOrdersTable();
+    }
+
+    async function initAuthGate() {
+      initPermissionCheckboxes();
+      try { factoryUsers = toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]')); } catch (_) { factoryUsers = []; }
+      if (!factoryUsers.length) {
+        factoryUsers = [{
+          id: 'USR-ADMIN', username: 'admin', name: 'مروان (مدير المصنع)', role: 'admin', active: true,
+          passwordHash: await hashPassword('123456'), permissions: [...ROLE_PRESETS.admin]
+        }];
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
+      }
+      if (cloudConfig.enabled && cloudConfig.dbUrl) {
+        const cleanUrl = cloudConfig.dbUrl.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
+        const room = (cloudConfig.roomId || 'MR-FACTORY-MAIN').replace(/[^a-zA-Z0-9_-]/g, '_');
+        try {
+          const res = await fetch(`${cleanUrl}/mr_factory/${room}/users.json`);
+          if (res.ok) {
+            const cloudUsers = toCleanArray(await res.json());
+            if (cloudUsers.length) { factoryUsers = cloudUsers; localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers)); }
+          }
+        } catch (_) {}
+      }
+      try {
+        const sess = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+        if (sess?.userId) currentUser = factoryUsers.find(u => u.id === sess.userId && u.active !== false) || null;
+      } catch (_) { currentUser = null; }
+
+      if (!currentUser) document.getElementById('auth-login-modal').classList.remove('hidden');
+      else { document.getElementById('auth-login-modal').classList.add('hidden'); applyPermissionsToUI(); }
+    }
+
+    // ===== مفتاح المنتجات و Gemini والسحابة =====
     function saveCatalogKey() {
       catalogAdminKey = (document.getElementById('catalog-lock-key').value || '').trim();
       if (catalogAdminKey) localStorage.setItem(STORAGE_KEYS.CATALOG_KEY, catalogAdminKey);
@@ -699,47 +946,42 @@
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.AI) || '{}');
         aiConfig.apiKey = saved.apiKey || '';
         aiConfig.model = saved.model || 'gemini-2.5-flash';
-      } catch (e) {}
-      const keyInput = document.getElementById('ai-api-key');
-      const modelSel = document.getElementById('ai-model');
+      } catch (_) {}
+      document.getElementById('ai-api-key').value = aiConfig.apiKey;
+      document.getElementById('ai-model').value = aiConfig.model;
       const badge = document.getElementById('ai-status-badge');
-      if (keyInput) keyInput.value = aiConfig.apiKey;
-      if (modelSel) modelSel.value = aiConfig.model;
-      if (badge) {
-        badge.textContent = aiConfig.apiKey ? `مفعل (${aiConfig.model})` : 'وسيط / محلي';
-        badge.className = aiConfig.apiKey ? 'text-[11px] font-bold text-emerald-600' : 'text-[11px] font-bold text-slate-500';
-      }
+      badge.textContent = aiConfig.apiKey ? `مفعل (${aiConfig.model})` : 'وسيط / محلي';
+      badge.className = aiConfig.apiKey ? 'text-[11px] font-bold text-emerald-600' : 'text-[11px] font-bold text-slate-500';
     }
 
     function saveAiConfig() {
-      aiConfig.apiKey = (document.getElementById('ai-api-key')?.value || '').trim();
-      aiConfig.model = document.getElementById('ai-model')?.value || 'gemini-2.5-flash';
+      aiConfig.apiKey = (document.getElementById('ai-api-key').value || '').trim();
+      aiConfig.model = document.getElementById('ai-model').value || 'gemini-2.5-flash';
       localStorage.setItem(STORAGE_KEYS.AI, JSON.stringify(aiConfig));
       loadAiConfig();
       showToast('تم حفظ إعدادات Gemini ✓', 'success');
     }
 
-    function clearAiConfig() {
-      aiConfig.apiKey = '';
-      localStorage.removeItem(STORAGE_KEYS.AI);
-      loadAiConfig();
-    }
+    function clearAiConfig() { aiConfig.apiKey = ''; localStorage.removeItem(STORAGE_KEYS.AI); loadAiConfig(); }
 
     function loadInitialData() {
       catalogAdminKey = localStorage.getItem(STORAGE_KEYS.CATALOG_KEY) || '';
-      try { deletedSkus = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETED_SKUS) || '[]'); } catch (e) { deletedSkus = []; }
+      try { deletedSkus = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETED_SKUS) || '[]'); } catch (_) { deletedSkus = []; }
       try {
         const sp = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
         products = sp !== null ? toCleanArray(JSON.parse(sp)) : DEFAULT_PRODUCTS.filter(p => !deletedSkus.includes(p.sku));
-      } catch (e) { products = [...DEFAULT_PRODUCTS]; }
+      } catch (_) { products = [...DEFAULT_PRODUCTS]; }
       try {
         const so = localStorage.getItem(STORAGE_KEYS.ORDERS);
         orders = so !== null ? toCleanArray(JSON.parse(so)) : [];
-      } catch (e) { orders = []; }
+      } catch (_) { orders = []; }
       try {
         const sc = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD) || '{}');
         if (sc.dbUrl) cloudConfig = { ...cloudConfig, ...sc };
-      } catch (e) {}
+      } catch (_) {}
+      document.getElementById('fb-db-url').value = cloudConfig.dbUrl || '';
+      document.getElementById('fb-room-id').value = cloudConfig.roomId || 'MR-FACTORY-MAIN';
+      document.getElementById('cloud-status-text').textContent = cloudConfig.enabled ? '☁️ متصل سحابياً' : '☁️ محلي';
       saveLocalOnly();
     }
 
@@ -759,9 +1001,9 @@
           await fetch(`${cleanUrl}/mr_factory/${room}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orders, products, deletedSkus, updatedAt: Date.now() })
+            body: JSON.stringify({ orders, products, deletedSkus, users: factoryUsers, updatedAt: Date.now() })
           });
-        } catch (e) {}
+        } catch (_) {}
       }
     }
 
@@ -801,6 +1043,7 @@
       showToast('تم الاستيراد ✓', 'success');
     }
 
+    // ===== التفريغ الذكي و Gemini =====
     function detectGovernorate(text) {
       const t = normalizeArabicText(text);
       const map = [
@@ -850,143 +1093,88 @@
       const text = toWesternDigits(rawText).trim();
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (!lines.length) return null;
-
       const phoneMatches = text.match(/(?:0020|(?:\+?20)?0?)1[0125]\d{8}/g) || [];
       const phones = [...new Set(phoneMatches.map(normalizePhone).filter(p => p.length >= 10))];
-      const phone1 = phones[0] || '';
-      const phone2 = phones[1] || '';
-
       let name = '';
       for (const l of lines) {
         const clean = l.replace(/^(?:الاسم|اسم\s*العميل|عميل)\s*[:\-]\s*/i, '').trim();
         const isPhone = /^(?:0020|(?:\+?20)?0?)1[0125]\d{8}$/.test(normalizePhone(clean));
         const isPrice = /^\d{2,5}\s*(?:ج\.?م|ج\b)?$/i.test(toWesternDigits(clean));
-        if (!isPhone && !isPrice && /[ا-يa-zA-Z]{2,}/.test(clean) && !matchProductsFromLine(clean).length) {
-          name = clean;
-          break;
-        }
+        if (!isPhone && !isPrice && /[ا-يa-zA-Z]{2,}/.test(clean) && !matchProductsFromLine(clean).length) { name = clean; break; }
       }
       if (!name) name = lines[0];
-
       const items = [];
-      lines.forEach(l => {
-        matchProductsFromLine(l).forEach(f => {
-          const ex = items.find(x => x.sku === f.sku && x.color === f.color);
-          if (ex) ex.qty += f.qty;
-          else items.push(f);
-        });
-      });
-
+      lines.forEach(l => matchProductsFromLine(l).forEach(f => {
+        const ex = items.find(x => x.sku === f.sku && x.color === f.color);
+        if (ex) ex.qty += f.qty; else items.push(f);
+      }));
       const cod = extractPriceOnly(text, lines);
       const addressLine = lines.find(l => /شارع|ش\s|عماره|برج|دور|حي|منطقه|محافظه|الاسكندريه|القاهره|الجيزه/i.test(normalizeArabicText(l))) || lines[1] || '';
-
       return {
-        name,
-        phone1,
-        phone2,
-        gov: detectGovernorate(text),
+        name, phone1: phones[0] || '', phone2: phones[1] || '', gov: detectGovernorate(text),
         address: addressLine.replace(/^(?:العنوان|عنوان)\s*[:\-]\s*/i, '').trim(),
-        items,
-        cod,
-        shipping: 0,
-        net: cod,
-        notes: '',
-        status: 'قيد التصنيع',
-        courier: 'غير محدد'
+        items, cod, shipping: 0, net: cod, notes: '', status: 'قيد التصنيع', courier: 'غير محدد'
       };
     }
 
     async function callGeminiJSON(prompt) {
       try {
         const proxyRes = await fetch('/.netlify/functions/parse-orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt, model: aiConfig.model })
         });
         if (proxyRes.ok) return await proxyRes.json();
       } catch (_) {}
-
       if (!aiConfig.apiKey) return null;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
       const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } })
       });
       if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
       const data = await res.json();
-      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return JSON.parse(rawJson);
+      return JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
     }
 
     async function parseOrdersWithAI(rawText) {
       const catalogSummary = products.map(p => `${p.sku}: ${p.name}`).join(' | ');
-      const prompt = `استخرج بيانات الأوردرات من النص التالي بدقة، وأعد JSON فقط بالشكل:
+      const prompt = `استخرج بيانات الأوردرات من النص التالي وأعد JSON فقط:
 {"orders":[{"name":"","phone1":"","phone2":"","gov":"","address":"","items":[{"sku":"","qty":1,"color":"أسود"}],"cod":0,"shipping":0,"notes":""}]}
-قواعد صارمة:
-- لا تضف أي منتجات غير مكتوبة في النص (إذا لم يذكر منتج اجعل items فارغة []).
-- احتفظ بسعر الأوردر المكتوب في النص فقط دون أي زيادة.
-- الألوان المسموحة: ${PRODUCT_COLORS.join(', ')}.
-- الكتالوج: ${catalogSummary}.
+قواعد: لا تضف منتجات غير مذكورة (اجعل items فارغة إذا لم يُذكر منتج)، واحتفظ بالسعر المكتوب كما هو بدون زيادة. الكتالوج: ${catalogSummary}
 النص:
 ${rawText}`;
       const parsed = await callGeminiJSON(prompt);
       if (!parsed || !Array.isArray(parsed.orders) || !parsed.orders.length) return null;
       return parsed.orders.map(o => {
-        const cod = Number(o.cod) || 0;
-        const shipping = Number(o.shipping) || 0;
+        const cod = Number(o.cod) || 0, shipping = Number(o.shipping) || 0;
         return {
-          name: String(o.name || '').trim(),
-          phone1: normalizePhone(o.phone1 || ''),
-          phone2: normalizePhone(o.phone2 || ''),
+          name: String(o.name || '').trim(), phone1: normalizePhone(o.phone1 || ''), phone2: normalizePhone(o.phone2 || ''),
           gov: EGYPT_GOVERNORATES.includes(o.gov) ? o.gov : detectGovernorate(`${o.gov || ''} ${o.address || ''}`),
           address: String(o.address || '').trim(),
-          items: toCleanArray(o.items).filter(it => products.some(p => p.sku === it.sku)).map(it => ({
-            sku: it.sku,
-            qty: Math.max(1, Number(it.qty) || 1),
-            color: PRODUCT_COLORS.includes(it.color) ? it.color : 'أسود'
-          })),
-          cod,
-          shipping,
-          net: Math.max(0, cod - shipping),
-          notes: String(o.notes || '').trim(),
-          status: 'قيد التصنيع',
-          courier: 'غير محدد'
+          items: toCleanArray(o.items).filter(it => products.some(p => p.sku === it.sku)).map(it => ({ sku: it.sku, qty: Math.max(1, Number(it.qty) || 1), color: PRODUCT_COLORS.includes(it.color) ? it.color : 'أسود' })),
+          cod, shipping, net: Math.max(0, cod - shipping), notes: String(o.notes || '').trim(), status: 'قيد التصنيع', courier: 'غير محدد'
         };
       }).filter(o => o.name);
     }
 
     async function handleSmartAutoFill(showAlertIfEmpty = true) {
+      if (!hasPerm('ai_use')) return showToast('لا تملك صلاحية استخدام التفريغ الذكي', 'error');
       const pasteEl = document.getElementById('smart-paste-box');
-      const raw = (pasteEl?.value || '').trim();
-      if (!raw) {
-        if (showAlertIfEmpty) showToast('الصق نص الأوردر أولاً', 'warning');
-        return;
-      }
-
+      const raw = (pasteEl.value || '').trim();
+      if (!raw) return showAlertIfEmpty && showToast('الصق نص الأوردر أولاً', 'warning');
       let parsedOrders = null;
-      try {
-        showToast('جاري التحليل بـ Gemini...', 'info');
-        parsedOrders = await parseOrdersWithAI(raw);
-      } catch (_) {}
-
+      try { showToast('جاري التحليل بـ Gemini...', 'info'); parsedOrders = await parseOrdersWithAI(raw); } catch (_) {}
       if (!parsedOrders) {
         const chunks = toWesternDigits(raw).split(/(?:#|[-=*]{3,})\s*/).map(s => s.trim()).filter(Boolean);
         parsedOrders = chunks.map(parseSingleOrderText).filter(Boolean);
       }
-
       if (!parsedOrders.length) return showToast('لم يتم التعرف على بيانات واضحة', 'error');
-
       if (parsedOrders.length > 1) {
         parsedOrders.forEach(p => orders.unshift({ id: generateNextOrderId(), ...p, createdAt: new Date().toISOString().slice(0, 10) }));
         pasteEl.value = '';
         await persistData(true);
         return showToast(`تم حفظ ${parsedOrders.length} أوردرات ✓`, 'success');
       }
-
       const p = parsedOrders[0];
       document.getElementById('cust-name').value = p.name;
       document.getElementById('cust-phone1').value = p.phone1;
@@ -997,7 +1185,6 @@ ${rawText}`;
       document.getElementById('order-shipping').value = p.shipping;
       document.getElementById('order-net').value = p.net;
       document.getElementById('order-notes').value = p.notes;
-
       const container = document.getElementById('order-items-container');
       container.innerHTML = '';
       p.items.forEach(it => addOrderItemRow(it.sku, it.qty, it.color));
@@ -1006,7 +1193,8 @@ ${rawText}`;
     }
 
     async function fixCurrentFormWithGemini() {
-      const currentDraft = {
+      if (!hasPerm('ai_use')) return showToast('لا تملك صلاحية استخدام Gemini', 'error');
+      const draft = {
         rawText: document.getElementById('smart-paste-box').value,
         name: document.getElementById('cust-name').value,
         phone1: document.getElementById('cust-phone1').value,
@@ -1017,47 +1205,76 @@ ${rawText}`;
         shipping: document.getElementById('order-shipping').value,
         notes: document.getElementById('order-notes').value,
         items: Array.from(document.querySelectorAll('#order-items-container .order-item-row')).map(r => ({
-          sku: r.querySelector('.item-sku').value,
-          color: r.querySelector('.item-color').value,
-          qty: Number(r.querySelector('.item-qty').value) || 1
+          sku: r.querySelector('.item-sku').value, color: r.querySelector('.item-color').value, qty: Number(r.querySelector('.item-qty').value) || 1
         }))
       };
-
       const catalogSummary = products.map(p => `${p.sku}: ${p.name}`).join(' | ');
       const prompt = `راجع وصحح أخطاء الأوردر التالي وأعد JSON فقط:
 {"name":"","phone1":"","phone2":"","gov":"","address":"","items":[{"sku":"","qty":1,"color":"أسود"}],"cod":0,"shipping":0,"notes":""}
-قواعد: لا تضف منتجات غير موجودة في البيانات، واحتفظ بالسعر المكتوب كما هو بدون زيادة.
 الكتالوج: ${catalogSummary}
-البيانات: ${JSON.stringify(currentDraft)}`;
-
+البيانات: ${JSON.stringify(draft)}`;
       try {
         showToast('جاري ضبط الأخطاء بـ Gemini...', 'info');
         const fixed = await callGeminiJSON(prompt);
         if (!fixed || !fixed.name) return showToast('لم يتمكن Gemini من إرجاع تصحيح', 'warning');
-
         document.getElementById('cust-name').value = fixed.name;
         document.getElementById('cust-phone1').value = normalizePhone(fixed.phone1 || '');
         document.getElementById('cust-phone2').value = normalizePhone(fixed.phone2 || '');
         if (EGYPT_GOVERNORATES.includes(fixed.gov)) document.getElementById('cust-gov').value = fixed.gov;
         document.getElementById('cust-address').value = fixed.address || '';
-        const cod = Number(fixed.cod) || 0;
-        const shipping = Number(fixed.shipping) || 0;
+        const cod = Number(fixed.cod) || 0, shipping = Number(fixed.shipping) || 0;
         document.getElementById('order-cod').value = cod;
         document.getElementById('order-shipping').value = shipping;
         document.getElementById('order-net').value = Math.max(0, cod - shipping);
         document.getElementById('order-notes').value = fixed.notes || '';
-
         const container = document.getElementById('order-items-container');
         container.innerHTML = '';
-        toCleanArray(fixed.items).filter(it => products.some(p => p.sku === it.sku)).forEach(it => {
-          addOrderItemRow(it.sku, it.qty || 1, it.color || 'أسود');
-        });
+        toCleanArray(fixed.items).filter(it => products.some(p => p.sku === it.sku)).forEach(it => addOrderItemRow(it.sku, it.qty || 1, it.color || 'أسود'));
         showToast('تم ضبط أخطاء الأوردر بـ Gemini ✓', 'success');
-      } catch (e) {
-        showToast('تأكد من ضبط مفتاح Gemini في الإعدادات', 'error');
-      }
+      } catch (_) { showToast('تأكد من ضبط مفتاح Gemini في الإعدادات', 'error'); }
     }
 
+    // ===== استيراد شيت Excel (Mylerz أو عادي) =====
+    async function handleImportSheetFile(e) {
+      if (!hasPerm('orders_edit')) return showToast('لا تملك صلاحية استيراد الأوردرات', 'error');
+      const file = e.target.files?.[0]; if (!file) return;
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const sheetName = wb.SheetNames.includes('Sheet1') ? 'Sheet1' : wb.SheetNames[0];
+      const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+      const reverseCity = Object.fromEntries(Object.entries(MYLERZ_CITY_MAP).map(([ar, en]) => [en.toLowerCase(), ar]));
+
+      const imported = rawRows
+        .filter(r => r.Customer_Name || r['اسم العميل'] || r.Mobile_No || r['الموبايل'])
+        .map((r, i) => {
+          const isMylerz = Object.prototype.hasOwnProperty.call(r, 'Customer_Name') || Object.prototype.hasOwnProperty.call(r, 'COD_Value');
+          const cityRaw = String(r.City || r['المحافظة'] || 'Cairo').trim();
+          const gov = reverseCity[cityRaw.toLowerCase()] || (EGYPT_GOVERNORATES.includes(cityRaw) ? cityRaw : 'القاهرة');
+          const cod = Number(r.COD_Value ?? r['التحصيل'] ?? r['السعر'] ?? 0) || 0;
+          const net = Number(r.Value_Of_Goods ?? cod) || cod;
+          const desc = String(r.Description || r['المنتج'] || r['الأصناف'] || '').trim();
+          const matched = matchProductsFromLine(desc);
+          return {
+            id: String(r['Package_Ref. Number'] || r['الكود'] || `ORD-${Date.now()}-${i}`).trim(),
+            name: String(r.Customer_Name || r['اسم العميل'] || '').trim(),
+            phone1: normalizePhone(r.Mobile_No || r['الموبايل'] || ''),
+            phone2: normalizePhone(r.Mobile_No2 || ''),
+            gov,
+            address: String(r.Street || r['العنوان'] || '').trim(),
+            items: matched.length ? matched : (desc ? [{ sku: products[0]?.sku || 'DRY-SUP-B', qty: Number(r.Quantity) || 1, color: 'أسود' }] : []),
+            cod, shipping: Math.max(0, cod - net), net,
+            notes: String(r.Item_Special_Notes || '').trim(),
+            status: 'قيد التصنيع', courier: 'مايلرز',
+            createdAt: new Date().toISOString().slice(0, 10)
+          };
+        });
+
+      orders = [...imported, ...orders];
+      await persistData(true);
+      e.target.value = '';
+      showToast(`تم استيراد ${imported.length} أوردر ✓`, 'success');
+    }
+
+    // ===== الأوردرات =====
     function populateGovernorates() {
       document.getElementById('cust-gov').innerHTML = EGYPT_GOVERNORATES.map(g => `<option value="${g}">${g}</option>`).join('');
     }
@@ -1070,33 +1287,17 @@ ${rawText}`;
       const defaultSku = sku || products[0].sku;
       const selectedColor = PRODUCT_COLORS.includes(color) ? color : 'أسود';
       row.innerHTML = `
-        <div class="col-span-6">
-          <select class="item-sku w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold outline-none">
-            ${products.map(p => `<option value="${p.sku}" ${p.sku === defaultSku ? 'selected' : ''}>${p.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="col-span-3">
-          <select class="item-color w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none">
-            ${PRODUCT_COLORS.map(c => `<option value="${c}" ${c === selectedColor ? 'selected' : ''}>${c}</option>`).join('')}
-          </select>
-        </div>
-        <div class="col-span-2">
-          <input type="number" value="${qty}" min="1" class="item-qty w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none" />
-        </div>
-        <div class="col-span-1 text-center">
-          <button type="button" onclick="this.closest('.order-item-row').remove()" class="text-rose-500 hover:text-rose-700 font-black text-sm">✕</button>
-        </div>
+        <div class="col-span-6"><select class="item-sku w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold outline-none">${products.map(p => `<option value="${p.sku}" ${p.sku === defaultSku ? 'selected' : ''}>${p.name}</option>`).join('')}</select></div>
+        <div class="col-span-3"><select class="item-color w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none">${PRODUCT_COLORS.map(c => `<option value="${c}" ${c === selectedColor ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        <div class="col-span-2"><input type="number" value="${qty}" min="1" class="item-qty w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-bold text-center outline-none" /></div>
+        <div class="col-span-1 text-center"><button type="button" onclick="this.closest('.order-item-row').remove()" class="text-rose-500 hover:text-rose-700 font-black text-sm">✕</button></div>
       `;
       container.appendChild(row);
     }
 
     function syncFinancials(field) {
-      const codEl = document.getElementById('order-cod');
-      const shipEl = document.getElementById('order-shipping');
-      const netEl = document.getElementById('order-net');
-      const cod = Number(codEl.value) || 0;
-      const ship = Number(shipEl.value) || 0;
-      const net = Number(netEl.value) || 0;
+      const codEl = document.getElementById('order-cod'), shipEl = document.getElementById('order-shipping'), netEl = document.getElementById('order-net');
+      const cod = Number(codEl.value) || 0, ship = Number(shipEl.value) || 0, net = Number(netEl.value) || 0;
       if (field === 'cod' || field === 'shipping') netEl.value = Math.max(0, cod - ship);
       else codEl.value = Math.max(0, net + ship);
     }
@@ -1109,13 +1310,11 @@ ${rawText}`;
 
     async function saveOrder(e) {
       e.preventDefault();
+      if (!hasPerm('orders_edit')) return showToast('لا تملك صلاحية حفظ الأوردرات', 'error');
       const items = Array.from(document.querySelectorAll('#order-items-container .order-item-row')).map(r => ({
-        sku: r.querySelector('.item-sku').value,
-        color: r.querySelector('.item-color').value || 'أسود',
-        qty: Math.max(1, Number(r.querySelector('.item-qty').value) || 1)
+        sku: r.querySelector('.item-sku').value, color: r.querySelector('.item-color').value || 'أسود', qty: Math.max(1, Number(r.querySelector('.item-qty').value) || 1)
       }));
       if (!items.length) return showToast('أضف صنفاً واحداً على الأقل للأوردر', 'warning');
-
       const editId = document.getElementById('edit-order-id').value;
       const orderObj = {
         id: editId || generateNextOrderId(),
@@ -1124,8 +1323,7 @@ ${rawText}`;
         phone2: normalizePhone(document.getElementById('cust-phone2').value),
         gov: document.getElementById('cust-gov').value,
         address: document.getElementById('cust-address').value.trim(),
-        items,
-        notes: document.getElementById('order-notes').value.trim(),
+        items, notes: document.getElementById('order-notes').value.trim(),
         cod: Number(document.getElementById('order-cod').value) || 0,
         shipping: Number(document.getElementById('order-shipping').value) || 0,
         net: Number(document.getElementById('order-net').value) || 0,
@@ -1133,20 +1331,15 @@ ${rawText}`;
         courier: document.getElementById('order-courier').value || 'غير محدد',
         createdAt: new Date().toISOString().slice(0, 10)
       };
-
-      if (editId) {
-        const idx = orders.findIndex(o => o.id === editId);
-        if (idx !== -1) orders[idx] = { ...orders[idx], ...orderObj };
-      } else {
-        orders.unshift(orderObj);
-      }
-
+      if (editId) { const idx = orders.findIndex(o => o.id === editId); if (idx !== -1) orders[idx] = { ...orders[idx], ...orderObj }; }
+      else orders.unshift(orderObj);
       resetOrderForm();
       await persistData(true);
       showToast('تم حفظ الأوردر ✓', 'success');
     }
 
     function editOrder(id) {
+      if (!hasPerm('orders_edit')) return showToast('لا تملك صلاحية التعديل', 'error');
       const o = orders.find(x => x.id === id); if (!o) return;
       switchTab('orders');
       document.getElementById('edit-order-id').value = o.id;
@@ -1183,39 +1376,34 @@ ${rawText}`;
     }
 
     async function deleteOrder(id) {
+      if (!hasPerm('orders_delete')) return showToast('لا تملك صلاحية حذف الأوردرات', 'error');
       orders = orders.filter(o => o.id !== id);
       selectedOrderIds.delete(id);
       await persistData(true);
       showToast(`تم حذف الأوردر ${id}`, 'info');
     }
 
-    async function updateSingleOrderStatus(id, s) { const o = orders.find(x => x.id === id); if (o) { o.status = s; await persistData(true); } }
-    async function updateSingleOrderCourier(id, c) { const o = orders.find(x => x.id === id); if (o) { o.courier = c; await persistData(true); } }
-    async function markAllInProdAsReady() { orders.forEach(o => { if (o.status === 'قيد التصنيع') o.status = 'جاهز للشحن'; }); await persistData(true); }
+    async function updateSingleOrderStatus(id, s) { if (!hasPerm('orders_edit')) return; const o = orders.find(x => x.id === id); if (o) { o.status = s; await persistData(true); } }
+    async function updateSingleOrderCourier(id, c) { if (!hasPerm('orders_edit')) return; const o = orders.find(x => x.id === id); if (o) { o.courier = c; await persistData(true); } }
+    async function markAllInProdAsReady() { if (!hasPerm('orders_edit')) return; orders.forEach(o => { if (o.status === 'قيد التصنيع') o.status = 'جاهز للشحن'; }); await persistData(true); }
 
     function setOrderFilter(filter) {
       currentFilter = filter;
       document.querySelectorAll('.filter-pill').forEach(btn => {
-        btn.className = btn.id === `filter-${filter}`
-          ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white'
-          : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        btn.className = btn.id === `filter-${filter}` ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white' : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
       });
       renderOrdersTable();
     }
 
     function getDuplicatePhoneMap() {
       const map = {};
-      orders.forEach(o => [normalizePhone(o.phone1), normalizePhone(o.phone2)].forEach(p => {
-        if (p && p.length >= 8) { map[p] = map[p] || new Set(); map[p].add(o.id); }
-      }));
+      orders.forEach(o => [normalizePhone(o.phone1), normalizePhone(o.phone2)].forEach(p => { if (p && p.length >= 8) { map[p] = map[p] || new Set(); map[p].add(o.id); } }));
       return map;
     }
 
     function getOrderDuplicatePeers(o, map) {
       const peers = new Set();
-      [normalizePhone(o.phone1), normalizePhone(o.phone2)].forEach(p => {
-        if (p && map[p] && map[p].size > 1) map[p].forEach(id => { if (id !== o.id) peers.add(id); });
-      });
+      [normalizePhone(o.phone1), normalizePhone(o.phone2)].forEach(p => { if (p && map[p] && map[p].size > 1) map[p].forEach(id => { if (id !== o.id) peers.add(id); }); });
       return Array.from(peers);
     }
 
@@ -1232,9 +1420,9 @@ ${rawText}`;
     function toggleSelectOrder(id, c) { c ? selectedOrderIds.add(id) : selectedOrderIds.delete(id); updateBulkBar(); }
     function toggleSelectAll(m) { document.querySelectorAll('.row-checkbox').forEach(cb => { cb.checked = m.checked; m.checked ? selectedOrderIds.add(cb.value) : selectedOrderIds.delete(cb.value); }); updateBulkBar(); }
     function updateBulkBar() { document.getElementById('selected-count').textContent = selectedOrderIds.size; document.getElementById('bulk-bar').classList.toggle('hidden', selectedOrderIds.size === 0); }
-    async function bulkUpdateStatus(s) { orders.forEach(o => { if (selectedOrderIds.has(o.id)) o.status = s; }); selectedOrderIds.clear(); await persistData(true); }
-    async function bulkUpdateCourier(c) { orders.forEach(o => { if (selectedOrderIds.has(o.id)) o.courier = c; }); selectedOrderIds.clear(); await persistData(true); }
-    async function bulkDeleteOrders() { orders = orders.filter(o => !selectedOrderIds.has(o.id)); selectedOrderIds.clear(); await persistData(true); }
+    async function bulkUpdateStatus(s) { if (!hasPerm('orders_edit')) return; orders.forEach(o => { if (selectedOrderIds.has(o.id)) o.status = s; }); selectedOrderIds.clear(); await persistData(true); }
+    async function bulkUpdateCourier(c) { if (!hasPerm('orders_edit')) return; orders.forEach(o => { if (selectedOrderIds.has(o.id)) o.courier = c; }); selectedOrderIds.clear(); await persistData(true); }
+    async function bulkDeleteOrders() { if (!hasPerm('orders_delete')) return showToast('لا تملك صلاحية الحذف', 'error'); orders = orders.filter(o => !selectedOrderIds.has(o.id)); selectedOrderIds.clear(); await persistData(true); }
 
     function renderOrdersTable() {
       const tbody = document.getElementById('orders-tbody');
@@ -1255,6 +1443,7 @@ ${rawText}`;
       document.getElementById('filtered-count').textContent = filtered.length;
       if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">لا توجد أوردرات</td></tr>`; return; }
 
+      const canEdit = hasPerm('orders_edit'), canDelete = hasPerm('orders_delete');
       tbody.innerHTML = filtered.map(o => {
         const itemsHtml = (o.items || []).map(it => {
           const prod = products.find(p => p.sku === it.sku);
@@ -1271,25 +1460,26 @@ ${rawText}`;
             <td class="p-2.5 align-top text-xs space-y-1">${itemsHtml}</td>
             <td class="p-2.5 align-top text-xs whitespace-nowrap"><div class="font-black text-slate-900">${formatCurrency(o.cod)} ج.م</div><div class="text-[11px] text-emerald-700 font-bold">صافي: ${formatCurrency(o.net)} ج.م</div></td>
             <td class="p-2.5 align-top">
-              <select onchange="updateSingleOrderStatus('${o.id}', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold">
+              <select ${canEdit ? '' : 'disabled'} onchange="updateSingleOrderStatus('${o.id}', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold">
                 <option value="قيد التصنيع" ${o.status === 'قيد التصنيع' ? 'selected' : ''}>🔨 قيد التصنيع</option>
                 <option value="جاهز للشحن" ${o.status === 'جاهز للشحن' ? 'selected' : ''}>📦 جاهز للشحن</option>
                 <option value="تم الشحن" ${o.status === 'تم الشحن' ? 'selected' : ''}>🚚 تم الشحن</option>
                 <option value="مرتجع" ${o.status === 'مرتجع' ? 'selected' : ''}>↩️ مرتجع</option>
               </select>
-              <select onchange="updateSingleOrderCourier('${o.id}', this.value)" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
+              <select ${canEdit ? '' : 'disabled'} onchange="updateSingleOrderCourier('${o.id}', this.value)" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
                 ${SHIPPING_COMPANIES.map(c => `<option value="${c}" ${o.courier === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </td>
             <td class="p-2.5 align-top text-center whitespace-nowrap">
-              <button onclick="editOrder('${o.id}')" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">تعديل</button>
-              <button onclick="deleteOrder('${o.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">حذف</button>
+              ${canEdit ? `<button onclick="editOrder('${o.id}')" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">تعديل</button>` : ''}
+              ${canDelete ? `<button onclick="deleteOrder('${o.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">حذف</button>` : ''}
             </td>
           </tr>
         `;
       }).join('');
     }
 
+    // ===== التصنيع والشحن والكتالوج =====
     function renderProductionView() {
       const inProd = orders.filter(o => o.status === 'قيد التصنيع');
       const itemsAgg = {}, materialsAgg = {}; let totalPieces = 0;
@@ -1323,46 +1513,29 @@ ${rawText}`;
       const totalQty = itemsList.reduce((s, it) => s + (Number(it.qty) || 1), 0) || 1;
       const codValue = Number(order.cod) || 0;
       const goodsValue = order.net !== undefined ? Number(order.net) : codValue;
+      const cityEn = MYLERZ_CITY_MAP[order.gov] || order.gov || 'Cairo';
 
       if (courier === 'mylerz') {
         const row = {};
         MYLERZ_TEMPLATE_HEADERS.forEach(h => { row[h] = ''; });
-        row.Package_Serial = index + 1;
-        row.Description = exactDesc;
-        row.Total_Weight = 1;
-        row.Service = 'Delivery';
-        row.Service_Type = 'DTD';
-        row.Service_Category = 'Delivery';
-        row.Payment_Type = 'COD';
-        row.COD_Value = codValue;
-        row.Quantity = totalQty;
-        row.Weight = 1;
-        row.Item_Category = 'Furniture';
-        row.Customer_Name = order.name || '';
-        row.Mobile_No = order.phone1 || '';
-        row.Mobile_No2 = order.phone2 || '';
-        row.Street = order.address || '';
-        row.City = order.gov || 'Cairo';
-        row.Neighborhood = order.gov || '';
-        row.Address_Category = 'Home';
-        row['Package_Ref. Number'] = order.id || '';
-        row.Allow_To_Open_Package = 'Yes';
-        row.Value_Of_Goods = goodsValue;
-        row.Is_Exchange_Package = false;
+        row.Package_Serial = index + 1; row.Description = exactDesc; row.Total_Weight = Math.max(1, totalQty * 2);
+        row.Service = 'Next Day'; row.Service_Type = 'Door-to-Door'; row.Service_Category = 'Delivery';
+        row.Payment_Type = 'Cash-on-Delivery'; row.COD_Value = codValue; row.Quantity = totalQty;
+        row.Weight = 2; row.Item_Category = 'Furniture'; row.Item_Special_Notes = order.notes || '';
+        row.Customer_Name = order.name || ''; row.Mobile_No = order.phone1 || ''; row.Mobile_No2 = order.phone2 || '';
+        row.Company_Name = 'M.R'; row.Street = order.address || ''; row.City = cityEn;
+        row.Neighborhood = cityEn; row.District = cityEn; row.Address_Category = 'Home';
+        row['Package_Ref. Number'] = order.id || ''; row.Fulfillment = false; row.Allow_To_Open_Package = true;
+        row.Value_Of_Goods = goodsValue; row.ApplyVerification = false; row.Is_Exchange_Package = false;
         return row;
       }
-
-      if (courier === 'bosta') {
-        return { 'Full Name': order.name, 'Phone': order.phone1, 'City': order.gov, 'Address': order.address, 'COD Amount': codValue, 'Description': exactDesc, 'Order Reference': order.id };
-      }
-
+      if (courier === 'bosta') return { 'Full Name': order.name, 'Phone': order.phone1, 'City': cityEn, 'Address': order.address, 'COD Amount': codValue, 'Description': exactDesc, 'Order Reference': order.id };
       return { 'رقم الأوردر': order.id, 'اسم العميل': order.name, 'موبايل': order.phone1, 'المحافظة': order.gov, 'العنوان': order.address, 'المنتج': exactDesc, 'السعر': codValue };
     }
 
     function renderCourierSummary() {
-      const el = document.getElementById('courier-summary-cards');
       const shipped = orders.filter(o => o.status === 'تم الشحن');
-      el.innerHTML = ['بوسطة', 'مايلرز', 'غير محدد'].map(comp => {
+      document.getElementById('courier-summary-cards').innerHTML = ['بوسطة', 'مايلرز', 'غير محدد'].map(comp => {
         const list = shipped.filter(o => (o.courier || 'غير محدد') === comp);
         const totalCod = list.reduce((s, o) => s + (Number(o.cod) || 0), 0);
         return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5"><div class="font-extrabold text-sm">🚚 ${comp} (${list.length})</div><div class="text-xs font-bold text-slate-700 mt-1">التحصيل: ${formatCurrency(totalCod)} ج.م</div></div>`;
@@ -1383,20 +1556,18 @@ ${rawText}`;
     }
 
     function exportShippingSheet(format) {
+      if (!hasPerm('shipping_export')) return showToast('لا تملك صلاحية التصدير', 'error');
       const courier = document.getElementById('courier-select').value;
       const list = getShippingOrdersList();
       if (!list.length) return showToast('لا توجد شحنات للتصدير', 'warning');
       const rows = list.map((o, idx) => mapOrderToCourierRow(o, courier, idx));
       const headers = courier === 'mylerz' ? MYLERZ_TEMPLATE_HEADERS : Object.keys(rows[0]);
       const fileName = `mylerz-template_${new Date().toISOString().slice(0, 10)}`;
-
       if (format === 'csv') {
         const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
-        a.download = `${fileName}.csv`;
-        a.click();
-        return;
+        a.download = `${fileName}.csv`; a.click(); return;
       }
       const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
       const wb = XLSX.utils.book_new();
@@ -1405,6 +1576,7 @@ ${rawText}`;
     }
 
     async function markReadyAsShipped() {
+      if (!hasPerm('shipping_export')) return;
       const courierLabel = document.getElementById('courier-select').value === 'bosta' ? 'بوسطة' : 'مايلرز';
       orders.forEach(o => { if (o.status === 'جاهز للشحن') { o.status = 'تم الشحن'; o.courier = courierLabel; } });
       await persistData(true);
@@ -1412,7 +1584,7 @@ ${rawText}`;
     }
 
     function editProduct(sku) {
-      if (!verifyCatalogAction()) return;
+      if (!hasPerm('catalog_manage') || !verifyCatalogAction()) return;
       const p = products.find(pr => pr.sku === sku); if (!p) return;
       document.getElementById('prod-edit-mode').value = p.sku;
       document.getElementById('prod-sku').value = p.sku;
@@ -1433,12 +1605,11 @@ ${rawText}`;
 
     async function saveProduct(e) {
       e.preventDefault();
-      if (!verifyCatalogAction()) return;
+      if (!hasPerm('catalog_manage') || !verifyCatalogAction()) return;
       const oldSku = document.getElementById('prod-edit-mode').value;
       const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
       const prodObj = {
-        sku,
-        name: document.getElementById('prod-name').value.trim(),
+        sku, name: document.getElementById('prod-name').value.trim(),
         keywords: document.getElementById('prod-keywords').value.split(/[,،]/).map(s => s.trim()).filter(Boolean),
         price: Number(document.getElementById('prod-price').value) || 0,
         materials: document.getElementById('prod-materials').value.split('+').map(s => s.trim()).filter(Boolean).map(m => ({ name: m, qty: 1, unit: 'وحدة' }))
@@ -1453,7 +1624,7 @@ ${rawText}`;
     }
 
     async function deleteProduct(sku) {
-      if (!verifyCatalogAction()) return;
+      if (!hasPerm('catalog_manage') || !verifyCatalogAction()) return;
       products = products.filter(p => p.sku !== sku);
       if (!deletedSkus.includes(sku)) deletedSkus.push(sku);
       await persistData(true);
@@ -1480,9 +1651,7 @@ ${rawText}`;
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.className = btn.id === `tab-btn-${tabName}`
-          ? 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow'
-          : 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60';
+        btn.className = btn.id === `tab-btn-${tabName}` ? 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow' : 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-300 hover:bg-slate-700/60';
       });
       if (tabName === 'production') renderProductionView();
       if (tabName === 'shipping') renderShippingPreview();
@@ -1496,7 +1665,6 @@ ${rawText}`;
       const totalShip = orders.reduce((s, o) => s + (Number(o.shipping) || 0), 0);
       const totalNet = orders.reduce((s, o) => s + (Number(o.net) || 0), 0);
       const totalPieces = orders.reduce((s, o) => s + (o.items || []).reduce((a, it) => a + (Number(it.qty) || 1), 0), 0);
-
       document.getElementById('kpi-total-orders').textContent = orders.length;
       document.getElementById('kpi-total-pieces').textContent = `${totalPieces} قطعة أساسية`;
       document.getElementById('kpi-in-prod').textContent = inProd.length;
@@ -1511,15 +1679,10 @@ ${rawText}`;
     }
 
     function refreshAllViews() {
-      updateKPIsAndBadges();
-      renderOrdersTable();
-      renderProductionView();
-      renderShippingPreview();
-      renderCatalogView();
-      updateBulkBar();
+      updateKPIsAndBadges(); renderOrdersTable(); renderProductionView(); renderShippingPreview(); renderCatalogView(); updateBulkBar();
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadInitialData();
       loadAiConfig();
       populateGovernorates();
@@ -1527,6 +1690,7 @@ ${rawText}`;
       updateCatalogKeyStatus();
       resetOrderForm();
       refreshAllViews();
+      await initAuthGate();
     });
   </script>
 </body>
