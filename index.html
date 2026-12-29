@@ -685,6 +685,7 @@
     let aiConfig = { apiKey: '', model: 'gemini-2.5-flash' };
     let catalogAdminKey = '';
     let cloudPollInterval = null;
+    let requestedUrlTab = '';
 
     function toWesternDigits(str) {
       if (str === null || str === undefined) return '';
@@ -790,7 +791,7 @@
       }, 15000);
     }
 
-    // ===== المصادقة والصلاحيات =====
+    // ===== المصادقة والصلاحيات وروابط الموظفين =====
     async function hashPassword(password) {
       const data = new TextEncoder().encode(String(password || ''));
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -816,6 +817,32 @@
       document.querySelectorAll('.staff-perm-cb').forEach(cb => { cb.checked = allowed.includes(cb.value); });
     }
 
+    function getStaffInviteLink(user) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', (cloudConfig.roomId || 'MR-FACTORY-MAIN').trim());
+      url.searchParams.set('u', user.username);
+      if (user.role === 'shipping' && user.permissions?.includes('shipping_export')) {
+        url.searchParams.set('tab', 'shipping');
+      } else if (user.role === 'production' && user.permissions?.includes('production_view')) {
+        url.searchParams.set('tab', 'production');
+      } else {
+        url.searchParams.delete('tab');
+      }
+      return url.toString();
+    }
+
+    async function copyStaffInviteLink(username) {
+      const u = factoryUsers.find(x => x.username.toLowerCase() === String(username).toLowerCase());
+      if (!u) return;
+      const link = getStaffInviteLink(u);
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast(`تم نسخ رابط دخول ${u.name} ✓`, 'success');
+      } catch (_) {
+        prompt('انسخ رابط الموظف:', link);
+      }
+    }
+
     async function handleStaffLogin(e) {
       e.preventDefault();
       const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
@@ -826,6 +853,10 @@
       localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, at: Date.now() }));
       document.getElementById('auth-login-modal').classList.add('hidden');
       applyPermissionsToUI();
+      await pullFromCloudOnStart(true);
+      if (requestedUrlTab && ['orders', 'production', 'shipping', 'catalog'].includes(requestedUrlTab)) {
+        switchTab(requestedUrlTab);
+      }
       showToast(`أهلاً ${found.name}`, 'success');
     }
 
@@ -870,6 +901,7 @@
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${u.active !== false ? 'نشط' : 'موقوف'}</span>
             ${u.username !== 'admin' ? `<button onclick="toggleStaffActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تبديل</button>` : ''}
+            <button onclick="copyStaffInviteLink('${u.username}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">نسخ الرابط</button>
           </div>
         </div>
       `).join('');
@@ -903,17 +935,58 @@
 
     async function initAuthGate() {
       initPermissionCheckboxes();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = (params.get('room') || '').trim();
+      const urlUser = (params.get('u') || '').trim().toLowerCase();
+      requestedUrlTab = (params.get('tab') || '').trim();
+
+      if (urlRoom) {
+        cloudConfig.roomId = urlRoom;
+        localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
+        document.getElementById('fb-room-id').value = urlRoom;
+      }
+
       try { factoryUsers = toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]')); } catch (_) { factoryUsers = []; }
+
+      if (cloudConfig.enabled && cloudConfig.dbUrl) {
+        const { cleanUrl, room } = getCloudBaseUrl();
+        try {
+          const res = await fetch(`${cleanUrl}/mr_factory/${room}/users.json`, { cache: 'no-store' });
+          if (res.ok) {
+            const cloudUsers = toCleanArray(await res.json());
+            if (cloudUsers.length) {
+              factoryUsers = cloudUsers;
+              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
+            }
+          }
+        } catch (_) {}
+      }
+
       if (!factoryUsers.length) {
         factoryUsers = [{ id: 'USR-ADMIN', username: 'admin', name: 'مروان (مدير المصنع)', role: 'admin', active: true, passwordHash: await hashPassword('123456'), permissions: [...ROLE_PRESETS.admin] }];
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
       }
+
+      if (urlUser) {
+        const loginInput = document.getElementById('login-username');
+        if (loginInput) loginInput.value = urlUser;
+      }
+
       try {
         const sess = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
         if (sess?.userId) currentUser = factoryUsers.find(u => u.id === sess.userId && u.active !== false) || null;
       } catch (_) { currentUser = null; }
-      if (!currentUser) document.getElementById('auth-login-modal').classList.remove('hidden');
-      else { document.getElementById('auth-login-modal').classList.add('hidden'); applyPermissionsToUI(); }
+
+      if (!currentUser) {
+        document.getElementById('auth-login-modal').classList.remove('hidden');
+      } else {
+        document.getElementById('auth-login-modal').classList.add('hidden');
+        applyPermissionsToUI();
+        if (requestedUrlTab && ['orders', 'production', 'shipping', 'catalog'].includes(requestedUrlTab)) {
+          switchTab(requestedUrlTab);
+        }
+      }
     }
 
     // ===== البيانات والمنتجات و Gemini =====
