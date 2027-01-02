@@ -49,18 +49,18 @@
 
   <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-  <!-- شاشة تسجيل الدخول -->
+  <!-- شاشة تسجيل الدخول بالإيميل -->
   <div id="auth-login-modal" class="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="text-center space-y-1">
         <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white font-black flex items-center justify-center">M.R</div>
         <h2 class="text-lg font-black text-slate-900">تسجيل دخول الموظفين — مصنع M.R</h2>
-        <p class="text-xs text-slate-500">لكل موظف اسم مستخدم مستقل وكلمة مرور خاصة</p>
+        <p class="text-xs text-slate-500">سجّل الدخول بالبريد الإلكتروني وكلمة المرور الخاصة بك</p>
       </div>
       <form onsubmit="handleStaffLogin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم المستقل</label>
-          <input id="login-username" required dir="ltr" placeholder="admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+          <input id="login-email" type="email" required dir="ltr" placeholder="admin@mr-factory.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
@@ -82,15 +82,12 @@
         <form onsubmit="addOrUpdateStaffUser(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
           <input type="hidden" id="staff-editing-id" value="" />
           <div class="flex items-center justify-between">
-            <span id="staff-form-mode-label" class="font-extrabold text-slate-800">إضافة موظف جديد (اسم مستخدم مستقل)</span>
+            <span id="staff-form-mode-label" class="font-extrabold text-slate-800">إضافة موظف جديد بالبريد الإلكتروني</span>
             <button type="button" id="staff-cancel-edit-btn" onclick="resetStaffForm()" class="hidden text-rose-600 font-bold hover:underline">إلغاء التعديل</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input id="staff-name" required placeholder="اسم الموظف" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
-            <div class="flex gap-1">
-              <input id="staff-username" required dir="ltr" oninput="sanitizeUsernameInput(this)" placeholder="username_unique" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-mono" />
-              <button type="button" onclick="suggestUniqueUsername()" title="توليد اسم مستخدم مستقل" class="px-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold shrink-0">🎲</button>
-            </div>
+            <input id="staff-email" type="email" required dir="ltr" placeholder="staff@mr-factory.com" class="rounded-lg border border-slate-300 px-3 py-2 bg-white font-mono" />
             <input id="staff-password" type="password" dir="ltr" placeholder="كلمة المرور (مطلوبة للجديد)" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -776,7 +773,7 @@
             if (cloudProducts.length > 0) products = cloudProducts;
             if (cloudDeleted.length > 0) deletedSkus = cloudDeleted;
             if (cloudUsers.length > 0) {
-              factoryUsers = deduplicateUsersByUsername(cloudUsers);
+              factoryUsers = deduplicateUsersByEmail(cloudUsers);
               localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
             }
             saveLocalOnly();
@@ -799,54 +796,30 @@
       }, 15000);
     }
 
-    // ===== المصادقة والصلاحيات وأسماء المستخدمين المستقلة =====
-    function normalizeUsername(raw) {
-      return String(raw || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '_')
-        .replace(/_+/g, '_')
-        .replace(/^[_-]+|[_-]+$/g, '')
-        .slice(0, 24);
+    // ===== المصادقة والصلاحيات بالتسجيل عبر البريد الإلكتروني =====
+    function normalizeEmail(raw) {
+      return String(raw || '').trim().toLowerCase();
     }
 
-    function sanitizeUsernameInput(input) {
-      const pos = input.selectionStart;
-      const cleaned = normalizeUsername(input.value);
-      if (input.value !== cleaned) {
-        input.value = cleaned;
-        if (pos !== null) input.setSelectionRange(pos, pos);
-      }
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     }
 
-    function isUsernameTaken(username, excludeId = '') {
-      const norm = normalizeUsername(username);
-      return factoryUsers.some(u => u.username.toLowerCase() === norm && u.id !== excludeId);
+    function isEmailTaken(email, excludeId = '') {
+      const norm = normalizeEmail(email);
+      return factoryUsers.some(u => normalizeEmail(u.email) === norm && u.id !== excludeId);
     }
 
-    function deduplicateUsersByUsername(list) {
+    function deduplicateUsersByEmail(list) {
       const seen = new Set();
       const out = [];
       for (const u of list) {
-        const uname = normalizeUsername(u.username);
-        if (!uname || seen.has(uname)) continue;
-        seen.add(uname);
-        out.push({ ...u, username: uname });
+        const email = normalizeEmail(u.email || (u.username ? `${u.username}@mr-factory.local` : ''));
+        if (!email || seen.has(email)) continue;
+        seen.add(email);
+        out.push({ ...u, email });
       }
       return out;
-    }
-
-    function suggestUniqueUsername() {
-      const nameVal = (document.getElementById('staff-name')?.value || '').trim();
-      const roleVal = (document.getElementById('staff-role')?.value || 'staff').toLowerCase();
-      const asciiBase = normalizeUsername(nameVal.replace(/[^\x00-\x7F]/g, '')) || roleVal;
-      let candidate = asciiBase;
-      if (!candidate || isUsernameTaken(candidate, document.getElementById('staff-editing-id').value)) {
-        let i = 1;
-        while (isUsernameTaken(`${asciiBase}_${i}`, document.getElementById('staff-editing-id').value)) i++;
-        candidate = `${asciiBase}_${i}`;
-      }
-      document.getElementById('staff-username').value = candidate;
-      showToast(`تم اقتراح اسم مستخدم مستقل: ${candidate}`, 'info');
     }
 
     async function hashPassword(password) {
@@ -876,11 +849,11 @@
 
     function resetStaffForm() {
       document.getElementById('staff-editing-id').value = '';
-      document.getElementById('staff-form-mode-label').textContent = 'إضافة موظف جديد (اسم مستخدم مستقل)';
+      document.getElementById('staff-form-mode-label').textContent = 'إضافة موظف جديد بالبريد الإلكتروني';
       document.getElementById('staff-cancel-edit-btn').classList.add('hidden');
       document.getElementById('staff-name').value = '';
-      document.getElementById('staff-username').value = '';
-      document.getElementById('staff-username').disabled = false;
+      document.getElementById('staff-email').value = '';
+      document.getElementById('staff-email').disabled = false;
       document.getElementById('staff-password').value = '';
       document.getElementById('staff-password').required = true;
       document.getElementById('staff-submit-btn').textContent = 'حفظ حساب الموظف';
@@ -892,11 +865,11 @@
       const u = factoryUsers.find(x => x.id === id);
       if (!u) return;
       document.getElementById('staff-editing-id').value = u.id;
-      document.getElementById('staff-form-mode-label').textContent = `تعديل صلاحيات الموظف (@${u.username})`;
+      document.getElementById('staff-form-mode-label').textContent = `تعديل صلاحيات الموظف (${u.email})`;
       document.getElementById('staff-cancel-edit-btn').classList.remove('hidden');
       document.getElementById('staff-name').value = u.name;
-      document.getElementById('staff-username').value = u.username;
-      document.getElementById('staff-username').disabled = u.username === 'admin';
+      document.getElementById('staff-email').value = u.email;
+      document.getElementById('staff-email').disabled = u.role === 'admin' && factoryUsers.filter(x => x.role === 'admin').length === 1;
       document.getElementById('staff-password').value = '';
       document.getElementById('staff-password').required = false;
       document.getElementById('staff-role').value = u.role || 'sales';
@@ -908,7 +881,8 @@
     function getStaffInviteLink(user) {
       const url = new URL(window.location.href);
       url.searchParams.set('room', (cloudConfig.roomId || 'MR-FACTORY-MAIN').trim());
-      url.searchParams.set('u', user.username);
+      url.searchParams.set('email', user.email);
+      url.searchParams.delete('u');
       if (user.role === 'shipping' && user.permissions?.includes('shipping_export')) {
         url.searchParams.set('tab', 'shipping');
       } else if (user.role === 'production' && user.permissions?.includes('production_view')) {
@@ -919,13 +893,14 @@
       return url.toString();
     }
 
-    async function copyStaffInviteLink(username) {
-      const u = factoryUsers.find(x => x.username.toLowerCase() === String(username).toLowerCase());
+    async function copyStaffInviteLink(email) {
+      const target = normalizeEmail(email);
+      const u = factoryUsers.find(x => normalizeEmail(x.email) === target);
       if (!u) return;
       const link = getStaffInviteLink(u);
       try {
         await navigator.clipboard.writeText(link);
-        showToast(`تم نسخ رابط دخول ${u.name} (@${u.username}) ✓`, 'success');
+        showToast(`تم نسخ رابط دخول ${u.name} (${u.email}) ✓`, 'success');
       } catch (_) {
         prompt('انسخ رابط الموظف:', link);
       }
@@ -933,19 +908,19 @@
 
     async function handleStaffLogin(e) {
       e.preventDefault();
-      const username = normalizeUsername(document.getElementById('login-username').value);
+      const email = normalizeEmail(document.getElementById('login-email').value);
       const passHash = await hashPassword(document.getElementById('login-password').value);
-      const found = factoryUsers.find(u => u.active !== false && u.username.toLowerCase() === username && u.passwordHash === passHash);
-      if (!found) return showToast('اسم المستخدم أو كلمة المرور غير صحيحة', 'error');
+      const found = factoryUsers.find(u => u.active !== false && normalizeEmail(u.email) === email && u.passwordHash === passHash);
+      if (!found) return showToast('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'error');
       currentUser = found;
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, username: found.username, at: Date.now() }));
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, email: found.email, at: Date.now() }));
       document.getElementById('auth-login-modal').classList.add('hidden');
       applyPermissionsToUI();
       await pullFromCloudOnStart(true);
       if (requestedUrlTab && ['orders', 'production', 'shipping', 'catalog'].includes(requestedUrlTab)) {
         switchTab(requestedUrlTab);
       }
-      showToast(`أهلاً ${found.name} (@${found.username})`, 'success');
+      showToast(`أهلاً ${found.name} (${found.email})`, 'success');
     }
 
     function logoutStaff() { currentUser = null; localStorage.removeItem(STORAGE_KEYS.SESSION); document.getElementById('auth-login-modal').classList.remove('hidden'); }
@@ -958,9 +933,9 @@
       const editingId = document.getElementById('staff-editing-id').value;
       const existing = editingId ? factoryUsers.find(u => u.id === editingId) : null;
       const name = document.getElementById('staff-name').value.trim();
-      const username = existing?.username === 'admin' ? 'admin' : normalizeUsername(document.getElementById('staff-username').value);
-      if (!username || username.length < 2) return showToast('أدخل اسم مستخدم مستقل صالح (أحرف إنجليزية/أرقام)', 'error');
-      if (isUsernameTaken(username, editingId)) return showToast(`اسم المستخدم (@${username}) مستخدم بالفعل، اختر اسماً مستقلاً`, 'error');
+      const email = normalizeEmail(document.getElementById('staff-email').value);
+      if (!isValidEmail(email)) return showToast('أدخل بريداً إلكترونياً صحيحاً', 'error');
+      if (isEmailTaken(email, editingId)) return showToast(`البريد الإلكتروني (${email}) مستخدم بالفعل`, 'error');
 
       const rawPass = document.getElementById('staff-password').value;
       if (!existing && !rawPass) return showToast('كلمة المرور مطلوبة لحساب الموظف الجديد', 'error');
@@ -969,9 +944,9 @@
       const role = document.getElementById('staff-role').value;
       const permissions = Array.from(document.querySelectorAll('.staff-perm-cb:checked')).map(cb => cb.value);
       const userObj = {
-        id: existing ? existing.id : `USR-${username}-${Date.now().toString(36)}`,
+        id: existing ? existing.id : `USR-${Date.now().toString(36)}`,
         name,
-        username,
+        email,
         passwordHash,
         role,
         active: existing ? existing.active !== false : true,
@@ -986,13 +961,13 @@
       await syncUsersToCloud();
       resetStaffForm();
       renderStaffUsersList();
-      showToast(`تم حفظ حساب الموظف (@${username}) ✓`, 'success');
+      showToast(`تم حفظ حساب الموظف (${email}) ✓`, 'success');
     }
 
     async function toggleStaffActive(id) {
       if (!hasPerm('users_manage')) return;
       const u = factoryUsers.find(x => x.id === id);
-      if (!u || u.username === 'admin') return;
+      if (!u || u.id === currentUser?.id) return;
       u.active = u.active === false ? true : false;
       await syncUsersToCloud();
       renderStaffUsersList();
@@ -1002,14 +977,14 @@
       document.getElementById('staff-users-list').innerHTML = factoryUsers.map(u => `
         <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
           <div>
-            <div class="font-extrabold text-slate-900">${u.name} <span class="font-mono text-indigo-600">(@${u.username})</span></div>
+            <div class="font-extrabold text-slate-900">${u.name} <span class="font-mono text-indigo-600">(${u.email})</span></div>
             <div class="text-[11px] text-slate-500">الصلاحيات: ${(u.permissions || []).map(p => PERMISSION_LABELS[p] || p).join('، ') || 'بدون'}</div>
           </div>
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${u.active !== false ? 'نشط' : 'موقوف'}</span>
             <button onclick="editStaffUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تعديل</button>
-            ${u.username !== 'admin' ? `<button onclick="toggleStaffActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تبديل</button>` : ''}
-            <button onclick="copyStaffInviteLink('${u.username}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">نسخ الرابط</button>
+            ${u.id !== currentUser?.id ? `<button onclick="toggleStaffActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تبديل</button>` : ''}
+            <button onclick="copyStaffInviteLink('${u.email}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">نسخ الرابط</button>
           </div>
         </div>
       `).join('');
@@ -1025,7 +1000,7 @@
 
     function applyPermissionsToUI() {
       if (!currentUser) return;
-      document.getElementById('current-user-badge').textContent = `${currentUser.name} (@${currentUser.username})`;
+      document.getElementById('current-user-badge').textContent = `${currentUser.name} (${currentUser.email})`;
       document.getElementById('staff-manage-btn').classList.toggle('hidden', !hasPerm('users_manage'));
       const cloudBtn = document.getElementById('cloud-status-btn');
       cloudBtn.classList.toggle('hidden', !hasPerm('users_manage'));
@@ -1046,7 +1021,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const urlRoom = (params.get('room') || '').trim();
-      const urlUser = normalizeUsername(params.get('u') || '');
+      const urlEmail = normalizeEmail(params.get('email') || params.get('u') || '');
       requestedUrlTab = (params.get('tab') || '').trim();
 
       if (urlRoom) {
@@ -1055,14 +1030,14 @@
         document.getElementById('fb-room-id').value = urlRoom;
       }
 
-      try { factoryUsers = deduplicateUsersByUsername(toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'))); } catch (_) { factoryUsers = []; }
+      try { factoryUsers = deduplicateUsersByEmail(toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'))); } catch (_) { factoryUsers = []; }
 
       if (cloudConfig.enabled && cloudConfig.dbUrl) {
         const { cleanUrl, room } = getCloudBaseUrl();
         try {
           const res = await fetch(`${cleanUrl}/mr_factory/${room}/users.json`, { cache: 'no-store' });
           if (res.ok) {
-            const cloudUsers = deduplicateUsersByUsername(toCleanArray(await res.json()));
+            const cloudUsers = deduplicateUsersByEmail(toCleanArray(await res.json()));
             if (cloudUsers.length) {
               factoryUsers = cloudUsers;
               localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
@@ -1072,20 +1047,28 @@
       }
 
       if (!factoryUsers.length) {
-        factoryUsers = [{ id: 'USR-ADMIN', username: 'admin', name: 'مروان (مدير المصنع)', role: 'admin', active: true, passwordHash: await hashPassword('123456'), permissions: [...ROLE_PRESETS.admin] }];
+        factoryUsers = [{
+          id: 'USR-ADMIN',
+          email: 'admin@mr-factory.com',
+          name: 'مروان (مدير المصنع)',
+          role: 'admin',
+          active: true,
+          passwordHash: await hashPassword('123456'),
+          permissions: [...ROLE_PRESETS.admin]
+        }];
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
       }
 
-      const loginInput = document.getElementById('login-username');
-      if (urlUser && loginInput) {
-        loginInput.value = urlUser;
+      const loginInput = document.getElementById('login-email');
+      if (urlEmail && loginInput) {
+        loginInput.value = urlEmail;
       }
 
       try {
         const sess = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
         if (sess?.userId) {
           currentUser = factoryUsers.find(u => u.id === sess.userId && u.active !== false) || null;
-          if (currentUser && urlUser && currentUser.username.toLowerCase() !== urlUser) {
+          if (currentUser && urlEmail && normalizeEmail(currentUser.email) !== urlEmail) {
             currentUser = null;
           }
         }
