@@ -55,12 +55,12 @@
       <div class="text-center space-y-1">
         <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white font-black flex items-center justify-center">M.R</div>
         <h2 class="text-lg font-black text-slate-900">تسجيل دخول الموظفين — مصنع M.R</h2>
-        <p class="text-xs text-slate-500">أدخل اسم المستخدم وكلمة المرور حسب صلاحياتك</p>
+        <p class="text-xs text-slate-500">لكل موظف اسم مستخدم مستقل وكلمة مرور خاصة</p>
       </div>
       <form onsubmit="handleStaffLogin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم</label>
-          <input id="login-username" required dir="ltr" placeholder="admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم المستقل</label>
+          <input id="login-username" required dir="ltr" placeholder="admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
@@ -80,10 +80,18 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-5 text-xs">
         <form onsubmit="addOrUpdateStaffUser(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <input type="hidden" id="staff-editing-id" value="" />
+          <div class="flex items-center justify-between">
+            <span id="staff-form-mode-label" class="font-extrabold text-slate-800">إضافة موظف جديد (اسم مستخدم مستقل)</span>
+            <button type="button" id="staff-cancel-edit-btn" onclick="resetStaffForm()" class="hidden text-rose-600 font-bold hover:underline">إلغاء التعديل</button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input id="staff-name" required placeholder="اسم الموظف" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
-            <input id="staff-username" required dir="ltr" placeholder="username" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
-            <input id="staff-password" type="password" required dir="ltr" placeholder="كلمة المرور" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
+            <div class="flex gap-1">
+              <input id="staff-username" required dir="ltr" oninput="sanitizeUsernameInput(this)" placeholder="username_unique" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-mono" />
+              <button type="button" onclick="suggestUniqueUsername()" title="توليد اسم مستخدم مستقل" class="px-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold shrink-0">🎲</button>
+            </div>
+            <input id="staff-password" type="password" dir="ltr" placeholder="كلمة المرور (مطلوبة للجديد)" class="rounded-lg border border-slate-300 px-3 py-2 bg-white" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="font-bold text-slate-700">قالب الدور:</label>
@@ -95,7 +103,7 @@
             </select>
           </div>
           <div id="staff-perms-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">حفظ حساب الموظف</button>
+          <button type="submit" id="staff-submit-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">حفظ حساب الموظف</button>
         </form>
         <div id="staff-users-list" class="space-y-2"></div>
       </div>
@@ -768,7 +776,7 @@
             if (cloudProducts.length > 0) products = cloudProducts;
             if (cloudDeleted.length > 0) deletedSkus = cloudDeleted;
             if (cloudUsers.length > 0) {
-              factoryUsers = cloudUsers;
+              factoryUsers = deduplicateUsersByUsername(cloudUsers);
               localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
             }
             saveLocalOnly();
@@ -791,7 +799,56 @@
       }, 15000);
     }
 
-    // ===== المصادقة والصلاحيات وروابط الموظفين =====
+    // ===== المصادقة والصلاحيات وأسماء المستخدمين المستقلة =====
+    function normalizeUsername(raw) {
+      return String(raw || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^[_-]+|[_-]+$/g, '')
+        .slice(0, 24);
+    }
+
+    function sanitizeUsernameInput(input) {
+      const pos = input.selectionStart;
+      const cleaned = normalizeUsername(input.value);
+      if (input.value !== cleaned) {
+        input.value = cleaned;
+        if (pos !== null) input.setSelectionRange(pos, pos);
+      }
+    }
+
+    function isUsernameTaken(username, excludeId = '') {
+      const norm = normalizeUsername(username);
+      return factoryUsers.some(u => u.username.toLowerCase() === norm && u.id !== excludeId);
+    }
+
+    function deduplicateUsersByUsername(list) {
+      const seen = new Set();
+      const out = [];
+      for (const u of list) {
+        const uname = normalizeUsername(u.username);
+        if (!uname || seen.has(uname)) continue;
+        seen.add(uname);
+        out.push({ ...u, username: uname });
+      }
+      return out;
+    }
+
+    function suggestUniqueUsername() {
+      const nameVal = (document.getElementById('staff-name')?.value || '').trim();
+      const roleVal = (document.getElementById('staff-role')?.value || 'staff').toLowerCase();
+      const asciiBase = normalizeUsername(nameVal.replace(/[^\x00-\x7F]/g, '')) || roleVal;
+      let candidate = asciiBase;
+      if (!candidate || isUsernameTaken(candidate, document.getElementById('staff-editing-id').value)) {
+        let i = 1;
+        while (isUsernameTaken(`${asciiBase}_${i}`, document.getElementById('staff-editing-id').value)) i++;
+        candidate = `${asciiBase}_${i}`;
+      }
+      document.getElementById('staff-username').value = candidate;
+      showToast(`تم اقتراح اسم مستخدم مستقل: ${candidate}`, 'info');
+    }
+
     async function hashPassword(password) {
       const data = new TextEncoder().encode(String(password || ''));
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -817,6 +874,37 @@
       document.querySelectorAll('.staff-perm-cb').forEach(cb => { cb.checked = allowed.includes(cb.value); });
     }
 
+    function resetStaffForm() {
+      document.getElementById('staff-editing-id').value = '';
+      document.getElementById('staff-form-mode-label').textContent = 'إضافة موظف جديد (اسم مستخدم مستقل)';
+      document.getElementById('staff-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('staff-name').value = '';
+      document.getElementById('staff-username').value = '';
+      document.getElementById('staff-username').disabled = false;
+      document.getElementById('staff-password').value = '';
+      document.getElementById('staff-password').required = true;
+      document.getElementById('staff-submit-btn').textContent = 'حفظ حساب الموظف';
+      applyRolePresetToForm();
+    }
+
+    function editStaffUser(id) {
+      if (!hasPerm('users_manage')) return;
+      const u = factoryUsers.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('staff-editing-id').value = u.id;
+      document.getElementById('staff-form-mode-label').textContent = `تعديل صلاحيات الموظف (@${u.username})`;
+      document.getElementById('staff-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('staff-name').value = u.name;
+      document.getElementById('staff-username').value = u.username;
+      document.getElementById('staff-username').disabled = u.username === 'admin';
+      document.getElementById('staff-password').value = '';
+      document.getElementById('staff-password').required = false;
+      document.getElementById('staff-role').value = u.role || 'sales';
+      document.getElementById('staff-submit-btn').textContent = '💾 تحديث الموظف';
+      const perms = u.permissions || [];
+      document.querySelectorAll('.staff-perm-cb').forEach(cb => { cb.checked = perms.includes(cb.value); });
+    }
+
     function getStaffInviteLink(user) {
       const url = new URL(window.location.href);
       url.searchParams.set('room', (cloudConfig.roomId || 'MR-FACTORY-MAIN').trim());
@@ -837,7 +925,7 @@
       const link = getStaffInviteLink(u);
       try {
         await navigator.clipboard.writeText(link);
-        showToast(`تم نسخ رابط دخول ${u.name} ✓`, 'success');
+        showToast(`تم نسخ رابط دخول ${u.name} (@${u.username}) ✓`, 'success');
       } catch (_) {
         prompt('انسخ رابط الموظف:', link);
       }
@@ -845,41 +933,60 @@
 
     async function handleStaffLogin(e) {
       e.preventDefault();
-      const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
+      const username = normalizeUsername(document.getElementById('login-username').value);
       const passHash = await hashPassword(document.getElementById('login-password').value);
       const found = factoryUsers.find(u => u.active !== false && u.username.toLowerCase() === username && u.passwordHash === passHash);
       if (!found) return showToast('اسم المستخدم أو كلمة المرور غير صحيحة', 'error');
       currentUser = found;
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, at: Date.now() }));
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ userId: found.id, username: found.username, at: Date.now() }));
       document.getElementById('auth-login-modal').classList.add('hidden');
       applyPermissionsToUI();
       await pullFromCloudOnStart(true);
       if (requestedUrlTab && ['orders', 'production', 'shipping', 'catalog'].includes(requestedUrlTab)) {
         switchTab(requestedUrlTab);
       }
-      showToast(`أهلاً ${found.name}`, 'success');
+      showToast(`أهلاً ${found.name} (@${found.username})`, 'success');
     }
 
     function logoutStaff() { currentUser = null; localStorage.removeItem(STORAGE_KEYS.SESSION); document.getElementById('auth-login-modal').classList.remove('hidden'); }
-    function openStaffModal() { if (!hasPerm('users_manage')) return showToast('لا تملك صلاحية إدارة الموظفين', 'error'); renderStaffUsersList(); document.getElementById('staff-users-modal').classList.remove('hidden'); }
+    function openStaffModal() { if (!hasPerm('users_manage')) return showToast('لا تملك صلاحية إدارة الموظفين', 'error'); resetStaffForm(); renderStaffUsersList(); document.getElementById('staff-users-modal').classList.remove('hidden'); }
     function closeStaffModal() { document.getElementById('staff-users-modal').classList.add('hidden'); }
 
     async function addOrUpdateStaffUser(e) {
       e.preventDefault();
       if (!hasPerm('users_manage')) return;
+      const editingId = document.getElementById('staff-editing-id').value;
+      const existing = editingId ? factoryUsers.find(u => u.id === editingId) : null;
       const name = document.getElementById('staff-name').value.trim();
-      const username = document.getElementById('staff-username').value.trim().toLowerCase();
-      const passwordHash = await hashPassword(document.getElementById('staff-password').value);
+      const username = existing?.username === 'admin' ? 'admin' : normalizeUsername(document.getElementById('staff-username').value);
+      if (!username || username.length < 2) return showToast('أدخل اسم مستخدم مستقل صالح (أحرف إنجليزية/أرقام)', 'error');
+      if (isUsernameTaken(username, editingId)) return showToast(`اسم المستخدم (@${username}) مستخدم بالفعل، اختر اسماً مستقلاً`, 'error');
+
+      const rawPass = document.getElementById('staff-password').value;
+      if (!existing && !rawPass) return showToast('كلمة المرور مطلوبة لحساب الموظف الجديد', 'error');
+      const passwordHash = rawPass ? await hashPassword(rawPass) : existing.passwordHash;
+
       const role = document.getElementById('staff-role').value;
       const permissions = Array.from(document.querySelectorAll('.staff-perm-cb:checked')).map(cb => cb.value);
-      const idx = factoryUsers.findIndex(u => u.username.toLowerCase() === username);
-      const userObj = { id: idx !== -1 ? factoryUsers[idx].id : `USR-${Date.now()}`, name, username, passwordHash, role, active: true, permissions };
-      if (idx !== -1) factoryUsers[idx] = userObj; else factoryUsers.push(userObj);
+      const userObj = {
+        id: existing ? existing.id : `USR-${username}-${Date.now().toString(36)}`,
+        name,
+        username,
+        passwordHash,
+        role,
+        active: existing ? existing.active !== false : true,
+        permissions
+      };
+      if (existing) {
+        const idx = factoryUsers.findIndex(u => u.id === existing.id);
+        factoryUsers[idx] = userObj;
+      } else {
+        factoryUsers.push(userObj);
+      }
       await syncUsersToCloud();
-      e.target.reset();
-      applyRolePresetToForm();
+      resetStaffForm();
       renderStaffUsersList();
-      showToast('تم حفظ حساب الموظف ✓', 'success');
+      showToast(`تم حفظ حساب الموظف (@${username}) ✓`, 'success');
     }
 
     async function toggleStaffActive(id) {
@@ -900,6 +1007,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${u.active !== false ? 'نشط' : 'موقوف'}</span>
+            <button onclick="editStaffUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تعديل</button>
             ${u.username !== 'admin' ? `<button onclick="toggleStaffActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">تبديل</button>` : ''}
             <button onclick="copyStaffInviteLink('${u.username}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">نسخ الرابط</button>
           </div>
@@ -938,7 +1046,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const urlRoom = (params.get('room') || '').trim();
-      const urlUser = (params.get('u') || '').trim().toLowerCase();
+      const urlUser = normalizeUsername(params.get('u') || '');
       requestedUrlTab = (params.get('tab') || '').trim();
 
       if (urlRoom) {
@@ -947,14 +1055,14 @@
         document.getElementById('fb-room-id').value = urlRoom;
       }
 
-      try { factoryUsers = toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]')); } catch (_) { factoryUsers = []; }
+      try { factoryUsers = deduplicateUsersByUsername(toCleanArray(JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'))); } catch (_) { factoryUsers = []; }
 
       if (cloudConfig.enabled && cloudConfig.dbUrl) {
         const { cleanUrl, room } = getCloudBaseUrl();
         try {
           const res = await fetch(`${cleanUrl}/mr_factory/${room}/users.json`, { cache: 'no-store' });
           if (res.ok) {
-            const cloudUsers = toCleanArray(await res.json());
+            const cloudUsers = deduplicateUsersByUsername(toCleanArray(await res.json()));
             if (cloudUsers.length) {
               factoryUsers = cloudUsers;
               localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
@@ -968,14 +1076,19 @@
         localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(factoryUsers));
       }
 
-      if (urlUser) {
-        const loginInput = document.getElementById('login-username');
-        if (loginInput) loginInput.value = urlUser;
+      const loginInput = document.getElementById('login-username');
+      if (urlUser && loginInput) {
+        loginInput.value = urlUser;
       }
 
       try {
         const sess = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
-        if (sess?.userId) currentUser = factoryUsers.find(u => u.id === sess.userId && u.active !== false) || null;
+        if (sess?.userId) {
+          currentUser = factoryUsers.find(u => u.id === sess.userId && u.active !== false) || null;
+          if (currentUser && urlUser && currentUser.username.toLowerCase() !== urlUser) {
+            currentUser = null;
+          }
+        }
       } catch (_) { currentUser = null; }
 
       if (!currentUser) {
